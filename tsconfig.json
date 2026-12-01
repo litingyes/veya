@@ -1,0 +1,39 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "@veya/protocol": ["./packages/protocol/src/index.ts"],
+      "@veya/runtime": ["./packages/runtime/src/index.ts"],
+      "@veya/react": ["./packages/react/src/index.ts"],
+      "@veya/vite-plugin": ["./packages/vite-plugin/src/index.ts"],
+      "@veya/cdp": ["./packages/cdp/src/index.ts"],
+      "@veya/hub": ["./packages/hub/src/index.ts"],
+      "@veya/signals": ["./packages/signals/src/index.ts"],
+      "@veya/mcp": ["./packages/mcp/src/index.ts"],
+      "@veya/cli": ["./packages/cli/src/index.ts"]
+    }
+  },
+  "include": [
+    "packages/**/*.ts",
+    "packages/**/*.tsx",
+    "apps/**/*.ts",
+    "apps/**/*.tsx",
+    "tests/**/*.ts",
+    "vite.config.ts"
+  ]
+}

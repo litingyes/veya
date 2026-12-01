@@ -1,0 +1,10 @@
+node_modules/
+.pnpm-store/
+.veya/
+.cache/
+.npm-cache/
+dist/
+dist-electron/
+.vite-hooks/_
+*.log
+.DS_Store

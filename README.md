@@ -31,9 +31,12 @@ the result to any agent.
 ```bash
 pnpm install
 pnpm check          # vp check (fmt, lint, typecheck) and vp test
-pnpm dev:demo       # a terminal: the product under development on 127.0.0.1:5173
-pnpm dev            # another terminal: hub, MCP endpoint and product window
+pnpm dev            # the environment: hub, MCP endpoint and product window
+pnpm dev:demo       # in any order: the product under development on 127.0.0.1:5173
 ```
+
+`pnpm dev` is ready as soon as the hub answers; the product window retries every second
+until the app under development is listening, so start the two in whichever order suits.
 
 Point an MCP client at the running app:
 

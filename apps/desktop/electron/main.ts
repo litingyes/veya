@@ -65,14 +65,24 @@ async function bootstrap() {
     fallback: createMcpHandler(operations),
   });
 
-  void Promise.race([
-    cdp.enable(),
-    new Promise((resolve) => setTimeout(resolve, 3_000)),
-  ]).then(() => {
-    process.stdout.write("veya:cdp-ready\n");
+  const attachCdp = () => {
+    void cdp
+      .enable()
+      .then(() => {
+        process.stdout.write("veya:cdp-ready\n");
 
-    return undefined;
-  });
+        return undefined;
+      })
+      .catch((error: unknown) => {
+        process.stdout.write(
+          `veya:cdp-unavailable ${error instanceof Error ? error.message : String(error)}\n`,
+        );
+
+        return undefined;
+      });
+  };
+
+  attachCdp();
 
   product.webContents.on("did-fail-load", (_event, code, description, url) => {
     process.stdout.write(`veya:load-failed ${code} ${description} ${url}\n`);
@@ -82,17 +92,49 @@ async function bootstrap() {
     process.stdout.write("veya:load-finished\n");
   });
 
-  await product.loadURL(target);
+  let settled = false;
 
-  const probe: unknown = await product.webContents.executeJavaScript(
-    "JSON.stringify({ title: document.title, url: location.href, veya: typeof globalThis.__veya, readyState: document.readyState })",
-  );
+  const loadProduct = async (attempt: number): Promise<void> => {
+    try {
+      await product.loadURL(target);
 
-  process.stdout.write(`veya:page ${String(probe)}\n`);
+      if (settled) {
+        return;
+      }
 
-  const deadline = Date.now() + 8_000;
+      settled = true;
+
+      process.stdout.write(`veya:loaded ${target}\n`);
+
+      attachCdp();
+
+      const probe: unknown = await product.webContents
+        .executeJavaScript(
+          "JSON.stringify({ title: document.title, url: location.href, veya: typeof globalThis.__veya, readyState: document.readyState })",
+        )
+        .catch(() => "null");
+
+      process.stdout.write(`veya:page ${String(probe)}\n`);
+
+      return;
+    } catch {
+      if (attempt === 1 || attempt % 10 === 0) {
+        process.stdout.write(
+          `veya:load-waiting ${target} — start the app under development, for example \`pnpm dev:demo\`\n`,
+        );
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+
+      return loadProduct(attempt + 1);
+    }
+  };
+
+  void loadProduct(1);
 
   const waitForRuntime = async (): Promise<void> => {
+    const deadline = Date.now() + 20_000;
+
     const live = hub.services
       .sessions()
       .some((session) => session.runtime && session.replacedBy === null);
@@ -101,12 +143,14 @@ async function bootstrap() {
       return;
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, 100));
 
     return waitForRuntime();
   };
 
-  await waitForRuntime();
+  if (process.env.VEYA_WAIT_FOR_SESSION === "1") {
+    await waitForRuntime();
+  }
 
   const renderer =
     process.env.VITE_DEV_SERVER_URL ?? process.env.VEYA_RENDERER_URL;

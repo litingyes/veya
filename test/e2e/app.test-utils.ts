@@ -84,6 +84,7 @@ export async function startApp(target: string, hubPort = 7317) {
       env: {
         ...env,
         VEYA_HEADLESS: "1",
+        VEYA_WAIT_FOR_SESSION: "1",
         VEYA_TARGET: target,
         VEYA_HUB_PORT: String(hubPort),
         VEYA_READY_FILE: readyFile,

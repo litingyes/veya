@@ -6,6 +6,23 @@ import { createHubOperations, createMcpHandler } from "@veya/mcp";
 import { createCdpTarget } from "./cdp-target.ts";
 import { createHost } from "./host.ts";
 
+process.stdout.write(
+  `veya:boot node=${process.version} electron=${process.versions.electron ?? "none"}\n`,
+);
+
+app.disableHardwareAcceleration();
+
+app.setPath(
+  "userData",
+  path.resolve(app.getAppPath(), "../..", ".cache/electron-user-data"),
+);
+
+if (process.env.VEYA_HEADLESS === "1") {
+  app.commandLine.appendSwitch("no-sandbox");
+
+  app.commandLine.appendSwitch("disable-gpu");
+}
+
 const port = Number(process.env.VEYA_HUB_PORT ?? 7317);
 const headless = process.env.VEYA_HEADLESS === "1";
 const target = process.env.VEYA_TARGET ?? "http://127.0.0.1:5173";
@@ -16,7 +33,10 @@ async function bootstrap() {
     height: 900,
     show: !headless,
     title: "Veya — product",
-    webPreferences: { backgroundThrottling: false },
+    webPreferences: {
+      preload: path.join(app.getAppPath(), "dist-electron/preload.mjs"),
+      backgroundThrottling: false,
+    },
   });
 
   const consoleWindow = new BrowserWindow({
@@ -24,12 +44,12 @@ async function bootstrap() {
     height: 900,
     show: !headless,
     title: "Veya — console",
+    webPreferences: {
+      preload: path.join(app.getAppPath(), "dist-electron/preload.mjs"),
+    },
   });
 
   const cdp = createCdpClient(createCdpTarget(product.webContents));
-
-  await cdp.enable();
-
   const host = createHost({ product, cdp });
   const hub = createHub({ host });
 
@@ -42,6 +62,15 @@ async function bootstrap() {
     port,
     host,
     fallback: createMcpHandler(operations),
+  });
+
+  void Promise.race([
+    cdp.enable(),
+    new Promise((resolve) => setTimeout(resolve, 3_000)),
+  ]).then(() => {
+    process.stdout.write("veya:cdp-ready\n");
+
+    return undefined;
   });
 
   await product.loadURL(target);
@@ -64,7 +93,8 @@ async function bootstrap() {
 
   await waitForRuntime();
 
-  const renderer = process.env.VEYA_RENDERER_URL;
+  const renderer =
+    process.env.VITE_DEV_SERVER_URL ?? process.env.VEYA_RENDERER_URL;
 
   if (renderer) {
     await consoleWindow.loadURL(renderer);

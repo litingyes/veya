@@ -3,10 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "main": "dist-electron/main.cjs",
+  "main": "dist-electron/main.js",
   "scripts": {
-    "dev": "concurrently -k -n renderer,main,app -c cyan,magenta,green \"vp dev\" \"esbuild electron/main.ts --bundle --platform=node --format=cjs --external:electron --external:ws --outfile=dist-electron/main.cjs --watch\" \"wait-on http://127.0.0.1:5174 dist-electron/main.cjs && VEYA_RENDERER_URL=http://127.0.0.1:5174 electron .\"",
-    "build": "vp build && esbuild electron/main.ts --bundle --platform=node --format=cjs --external:electron --external:ws --outfile=dist-electron/main.cjs"
+    "dev": "env -u ELECTRON_RUN_AS_NODE vp dev",
+    "build": "vp build"
   },
   "dependencies": {
     "@veya/cdp": "workspace:*",
@@ -18,9 +18,8 @@
     "ws": "^8.23.1"
   },
   "devDependencies": {
-    "concurrently": "^10.0.7",
     "electron": "45.5.0",
-    "esbuild": "^0.28.2",
-    "wait-on": "^9.5.1"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vite-plugin-electron": "^1.2.0"
   }
 }

@@ -237,6 +237,22 @@ importers:
         specifier: workspace:*
         version: link:../protocol
 
+  packages/hub:
+    dependencies:
+      '@veya/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@veya/signals':
+        specifier: workspace:*
+        version: link:../signals
+      ws:
+        specifier: ^8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
+
   packages/protocol:
     dependencies:
       zod:

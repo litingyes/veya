@@ -1,0 +1,20 @@
+{
+  "name": "@veya/hub",
+  "version": "0.0.0",
+  "private": true,
+  "bin": {
+    "veya-hub": "./src/bin.ts"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@veya/protocol": "workspace:*",
+    "@veya/signals": "workspace:*",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2"
+  }
+}

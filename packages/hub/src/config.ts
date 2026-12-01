@@ -1,4 +1,10 @@
+import { type IncomingMessage, type ServerResponse } from "node:http";
 import { type LayoutProbe } from "@veya/signals";
+
+export type FallbackHandler = (
+  req: IncomingMessage,
+  res: ServerResponse,
+) => Promise<boolean>;
 
 export interface HubHost {
   navigate(url: string): Promise<void>;
@@ -12,6 +18,7 @@ export interface HubOptions {
   port?: number;
   dataDir?: string;
   host?: HubHost;
+  fallback?: FallbackHandler;
   logger?: (message: string) => void;
   now?: () => number;
 }

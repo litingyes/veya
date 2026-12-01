@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { type IncomingMessage, type ServerResponse } from "node:http";
 import { commandSchema } from "@veya/protocol";
+import { type FallbackHandler } from "../config.ts";
 import { type HubServices } from "../services.ts";
 
 function sendJson(res: ServerResponse, status: number, body: unknown) {
@@ -61,12 +62,17 @@ function queryOf(url: URL) {
 
 export async function handleRequest(
   services: HubServices,
+  fallback: FallbackHandler | undefined,
   req: IncomingMessage,
   res: ServerResponse,
 ) {
   const url = new URL(req.url ?? "/", "http://127.0.0.1");
   const segments = url.pathname.split("/").filter(Boolean);
   const method = req.method ?? "GET";
+
+  if (segments[0] !== "v1" && fallback && (await fallback(req, res))) {
+    return;
+  }
 
   if (segments[0] !== "v1") {
     fail(res, 404, `No route for ${url.pathname}`);

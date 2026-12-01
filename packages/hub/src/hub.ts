@@ -340,11 +340,13 @@ export function createHub(options: HubOptions = {}) {
   return { services, attachRuntime };
 }
 
-export async function startHub(options: HubOptions = {}) {
-  const hub = createHub(options);
-
+export async function serveHub(
+  hub: ReturnType<typeof createHub>,
+  options: HubOptions = {},
+) {
   const servers = createServers({
     services: hub.services,
+    ...(options.fallback ? { fallback: options.fallback } : {}),
     attachRuntime: hub.attachRuntime,
   });
 
@@ -379,4 +381,8 @@ export async function startHub(options: HubOptions = {}) {
       });
     },
   };
+}
+
+export async function startHub(options: HubOptions = {}) {
+  return serveHub(createHub(options), options);
 }

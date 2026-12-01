@@ -1,0 +1,25 @@
+{
+  "name": "@veya/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist-electron/main.mjs",
+  "scripts": {
+    "dev": "concurrently -k -n renderer,main,app -c cyan,magenta,green \"vp dev\" \"esbuild electron/main.ts --bundle --platform=node --format=esm --external:electron --outfile=dist-electron/main.mjs --watch\" \"wait-on http://127.0.0.1:5174 dist-electron/main.mjs && VEYA_RENDERER_URL=http://127.0.0.1:5174 electron .\"",
+    "build": "vp build && esbuild electron/main.ts --bundle --platform=node --format=esm --external:electron --outfile=dist-electron/main.mjs"
+  },
+  "dependencies": {
+    "@veya/cdp": "workspace:*",
+    "@veya/hub": "workspace:*",
+    "@veya/mcp": "workspace:*",
+    "@veya/protocol": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7",
+    "electron": "45.5.0",
+    "esbuild": "^0.28.2",
+    "wait-on": "^9.5.1"
+  }
+}

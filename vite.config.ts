@@ -88,6 +88,7 @@ export default defineConfig({
         "warn",
         {
           allow: {
+            "apps/desktop/src/hub.ts": 9,
             "packages/mcp/src/ops.ts": 10,
             "packages/protocol/src/index.ts": 12,
           },

@@ -213,6 +213,24 @@ importers:
         specifier: ^1.8.0
         version: 1.8.0(@types/node@26.6.11)(@vitest/ui@5.1.1)(jsdom@31.0.1)(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)))
 
+  apps/demo:
+    dependencies:
+      '@veya/react':
+        specifier: workspace:*
+        version: link:../../packages/react
+      '@veya/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
+      '@veya/vite-plugin':
+        specifier: workspace:*
+        version: link:../../packages/vite-plugin
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+
   packages/protocol:
     dependencies:
       zod:

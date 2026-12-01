@@ -1,0 +1,15 @@
+{
+  "name": "@veya/vite-plugin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@babel/generator": "^8.1.4",
+    "@babel/parser": "^8.1.3",
+    "@babel/traverse": "^8.1.4",
+    "@babel/types": "^8.1.3"
+  }
+}

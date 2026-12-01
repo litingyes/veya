@@ -1,0 +1,94 @@
+# veya
+
+**An agent development environment: software that can explain itself to agents.**
+
+An agent that wrote a screen still cannot answer: what is this component for, what state is
+it in, which request feeds it, and which file should change. Veya closes that gap. The
+desktop app is the runtime: its own Chromium opens the product under development, a
+runtime SDK reports structure, state and events from inside the page, CDP reports what the
+page actually is, the hub joins both into one evidence stream, and an MCP endpoint hands
+the result to any agent.
+
+## What exists today
+
+| Layer                                           | Package             | State                            |
+| ----------------------------------------------- | ------------------- | -------------------------------- |
+| Protocol (events, snapshots, signals, commands) | `@veya/protocol`    | done, 23 tests                   |
+| In-app sensor core                              | `@veya/runtime`     | done, 31 tests                   |
+| React boundaries and state bridge               | `@veya/react`       | done, 7 tests                    |
+| Vite injection and JSX source annotation        | `@veya/vite-plugin` | done, 9 tests                    |
+| CDP client over an injectable target            | `@veya/cdp`         | done, 8 tests                    |
+| Sessions, evidence store, commands              | `@veya/hub`         | done, 6 tests                    |
+| Deterministic signals R001–R008                 | `@veya/signals`     | done, 8 tests                    |
+| Nine MCP tools over HTTP and stdio              | `@veya/mcp`         | done, 5 tests                    |
+| Electron console, product window, MCP host      | `apps/desktop`      | built, Electron IPC blocked here |
+| Instrumented dashboard fixture                  | `apps/demo`         | done, 4 tests                    |
+
+`pnpm check` is green: formatting, lint, type check and 101 unit tests.
+
+## Getting started
+
+```bash
+pnpm install
+pnpm check          # vp check (fmt, lint, typecheck) and vp test
+pnpm dev:demo       # a terminal: the product under development on 127.0.0.1:5173
+pnpm dev            # another terminal: hub, MCP endpoint and product window
+```
+
+Point an MCP client at the running app:
+
+```json
+{
+  "mcpServers": {
+    "veya": { "url": "http://127.0.0.1:7317/mcp" }
+  }
+}
+```
+
+The tools are `veya_sessions`, `veya_inspect`, `veya_state`, `veya_events`, `veya_trace`,
+`veya_signals`, `veya_screenshot`, `veya_perform` and `veya_navigate`.
+
+## The loop
+
+```
+click in the product
+  → interaction.started        (runtime, with a trace id)
+  → network.request.completed  (runtime, status and duration)
+  → state.changed              (runtime, only the keys that moved)
+  → snapshot                   (component tree with source locations)
+        ↓
+   hub evidence store (JSONL + artefacts)
+        ↓
+   signals R001–R008 (deterministic, evidence attached)
+        ↓
+   MCP → the agent reads the chain and edits the source
+```
+
+## Principles
+
+1. **Agent-native, not AI-enhanced.** Context, evidence and actions are designed for a
+   reader that never sees a pixel.
+2. **Runtime first.** The application as it runs is the subject, not its source tree.
+3. **Context is everything.** Small, incremental, source-linked snapshots beat screenshots.
+4. **Evidence before judgement.** Every signal carries the trace, component, request or
+   artefact that proves it.
+5. **Closed loop.** Find, locate, fix, re-run, verify.
+
+## Documentation
+
+- `docs/rfc/0001-app-as-runtime.md` — why the app owns the runtime
+- `docs/protocol.md` — the wire protocol, checked against the schemas in tests
+- `docs/decisions.md` — the decision log, including what is deferred
+- `docs/roadmap.md` — M0 to M3
+- `AGENTS.md` — how to work in this repository
+- `PRODUCT.md` — who this is for and what it deliberately does not do
+
+## Status
+
+v0.1, pre-release, not published. The evidence loop is proven at the hub and protocol
+level; the Electron shell is built but its main process currently fails to resolve the
+Electron API in this environment (`require("electron")` returns the package path instead
+of the built-in module). See `docs/decisions.md` D-010. The acceptance suite in
+`test/e2e` is written against that shell and is therefore not green yet.
+
+Licensed under Apache-2.0.

@@ -5,8 +5,8 @@ export interface SocketLike {
   send(data: string): void;
   close(): void;
   addEventListener(
-    type: "open" | "close" | "error",
-    listener: () => void,
+    type: string,
+    listener: (event: { data?: unknown }) => void,
   ): void;
 }
 
@@ -18,6 +18,7 @@ export function createTransport(options: {
   retryMs?: number;
   maxRetryMs?: number;
   bufferSize?: number;
+  onMessage?: (raw: string) => void;
   createSocket?: (url: string) => SocketLike;
 }) {
   const retryMs = options.retryMs ?? 500;
@@ -93,6 +94,12 @@ export function createTransport(options: {
 
     next.addEventListener("error", () => {
       next.close();
+    });
+
+    next.addEventListener("message", (event) => {
+      if (options.onMessage && typeof event.data === "string") {
+        options.onMessage(event.data);
+      }
     });
   };
 

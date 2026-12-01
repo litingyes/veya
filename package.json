@@ -10,7 +10,7 @@
     "dev": "pnpm --filter @veya/desktop dev",
     "dev:demo": "vp -C apps/demo dev",
     "test": "vp test run packages apps",
-    "test:e2e": "vp test run tests/e2e",
+    "test:e2e": "vp test run test/e2e",
     "typecheck": "vp check --no-fmt --no-lint",
     "format": "vp fmt",
     "check": "vp check && vp test run packages apps"

@@ -8,6 +8,7 @@ import {
 
 const server = new WebSocketServer({ port: 0 });
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 const connect = (url: string) => new WebSocket(url) as SocketLike;
 
 let url = "";

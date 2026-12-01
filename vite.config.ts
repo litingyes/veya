@@ -150,7 +150,7 @@ export default defineConfig({
       "packages/*/src/**/*.test.tsx",
       "apps/*/src/**/*.test.tsx",
       "apps/*/server/**/*.test.ts",
-      "tests/e2e/**/*.test.ts",
+      "test/e2e/**/*.test.ts",
     ],
   },
 });

@@ -1,0 +1,35 @@
+# Roadmap
+
+## M0 — Initialization (this milestone)
+
+- [x] Vite+ toolchain: one config, hooks, staged checks, landmines rules
+- [x] `@veya/protocol` with a documented reference checked by tests
+- [x] In-app sensors: trace, components, network, errors, state, transport
+- [x] React boundaries, state bridge and error boundary
+- [x] Vite plugin: runtime injection and JSX source annotation
+- [x] Instrumented dashboard with planted defects
+- [x] CDP client over an injectable target
+- [x] Hub: sessions, evidence store, SSE, commands with expectations
+- [x] Signals R001–R008
+- [x] Nine MCP tools over HTTP and stdio
+- [x] Electron console and product window (shell builds; see D-010)
+- [ ] Acceptance suite green against a live Electron app
+
+## M1 — Context compilation
+
+- Incremental context diffs instead of full snapshots.
+- Budgeted context: what an agent gets by default, and how it asks for more.
+- Agent window with its own profile, separate from the human window.
+- `perform` expectations expressed as a small declarative step list.
+
+## M2 — Judgement
+
+- Visual comparison against a reference design, with tokens and computed CSS.
+- Task-simulated UX review, recorded as evidence rather than a score.
+- Scenario DSL that compiles to the protocol's commands.
+
+## M3 — Exploration
+
+- Fault injection through CDP: latency, 500s, empty and oversized data.
+- State-space exploration with coverage over component states.
+- Regression suites generated from what exploration found.

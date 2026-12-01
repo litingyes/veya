@@ -3,10 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "main": "dist-electron/main.mjs",
+  "main": "dist-electron/main.cjs",
   "scripts": {
-    "dev": "concurrently -k -n renderer,main,app -c cyan,magenta,green \"vp dev\" \"esbuild electron/main.ts --bundle --platform=node --format=esm --external:electron --outfile=dist-electron/main.mjs --watch\" \"wait-on http://127.0.0.1:5174 dist-electron/main.mjs && VEYA_RENDERER_URL=http://127.0.0.1:5174 electron .\"",
-    "build": "vp build && esbuild electron/main.ts --bundle --platform=node --format=esm --external:electron --outfile=dist-electron/main.mjs"
+    "dev": "concurrently -k -n renderer,main,app -c cyan,magenta,green \"vp dev\" \"esbuild electron/main.ts --bundle --platform=node --format=cjs --external:electron --external:ws --outfile=dist-electron/main.cjs --watch\" \"wait-on http://127.0.0.1:5174 dist-electron/main.cjs && VEYA_RENDERER_URL=http://127.0.0.1:5174 electron .\"",
+    "build": "vp build && esbuild electron/main.ts --bundle --platform=node --format=cjs --external:electron --external:ws --outfile=dist-electron/main.cjs"
   },
   "dependencies": {
     "@veya/cdp": "workspace:*",
@@ -14,7 +14,8 @@
     "@veya/mcp": "workspace:*",
     "@veya/protocol": "workspace:*",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "concurrently": "^10.0.7",

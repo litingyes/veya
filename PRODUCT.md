@@ -1,0 +1,55 @@
+# PRODUCT.md
+
+## What Veya is
+
+An **agent development environment**: the runtime an agent uses to understand, experience,
+evaluate and improve the software it is writing.
+
+Positioning:
+
+> Your agent wrote the screen. This is how it finds out what the screen does.
+
+## Who it is for
+
+- **Developers running coding agents** who are tired of the agent declaring a UI finished
+  from a screenshot.
+- **Agent tooling authors** who need a stable runtime protocol instead of reverse
+  engineering a browser.
+- **Teams** who want deterministic, evidence-backed product checks in the same loop as
+  code generation.
+
+## Surfaces
+
+1. **Desktop app** — the environment: product window, console, hub, MCP endpoint.
+2. **Runtime SDK** — `@veya/runtime`, `@veya/react`, `@veya/vite-plugin`, development only.
+3. **Agent interface** — `@veya/mcp` over Streamable HTTP, and the same tools over stdio.
+4. **Quality** — `@veya/signals`, deterministic rules with evidence.
+
+## Goals
+
+- An agent can explain one user action from click to final state, with source locations.
+- A defect is reported with proof: trace, component, request, source file, artefact.
+- A performed action is verified by product behaviour, not by the fact that a click landed.
+- The same evidence serves the human console and the agent interface.
+
+## Non-goals for v0.1
+
+- A Chromium fork, or taking over the user's own browser and profile.
+- Any page that is not a Vite + React app with the plugin installed (those degrade to
+  black-box and say so).
+- LLM visual or UX judges. Deterministic signals first; judgement later and separately.
+- A scenario DSL, fault injection, state-space exploration.
+- Packaging, signing and distribution of the desktop app.
+- Publishing any package to npm.
+
+## Principles
+
+1. **Agent-native, not AI-enhanced.** Design for a reader without eyes.
+2. **Runtime first.** The running application is the subject.
+3. **Context is everything.** Incremental, source-linked, and small by default.
+4. **Evidence before judgement.** No finding without proof attached.
+5. **Closed loop.** Finding a defect is only useful if the fix can be verified.
+
+## Status
+
+v0.1, pre-release. Not published. See `docs/decisions.md` for what is deferred and why.

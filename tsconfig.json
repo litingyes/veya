@@ -33,7 +33,7 @@
     "packages/**/*.tsx",
     "apps/**/*.ts",
     "apps/**/*.tsx",
-    "tests/**/*.ts",
+    "test/**/*.ts",
     "vite.config.ts"
   ]
 }

@@ -46,6 +46,24 @@ async function bootstrap() {
 
   await product.loadURL(target);
 
+  const deadline = Date.now() + 8_000;
+
+  const waitForRuntime = async (): Promise<void> => {
+    const live = hub.services
+      .sessions()
+      .some((session) => session.runtime && session.replacedBy === null);
+
+    if (live || Date.now() > deadline) {
+      return;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    return waitForRuntime();
+  };
+
+  await waitForRuntime();
+
   const renderer = process.env.VEYA_RENDERER_URL;
 
   if (renderer) {

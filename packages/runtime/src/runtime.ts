@@ -55,6 +55,7 @@ export function createRuntime(options: RuntimeOptions = {}) {
   });
 
   let transport: ReturnType<typeof createTransport> | null = null;
+  let lastTraceId = "";
   let network: ReturnType<typeof observeNetwork> | null = null;
   let stopErrors: (() => void) | null = null;
   let started = false;
@@ -89,8 +90,52 @@ export function createRuntime(options: RuntimeOptions = {}) {
     dpr: scope.devicePixelRatio || 1,
   });
 
+  const handleCommand = (raw: string) => {
+    let parsed: unknown;
+
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return;
+    }
+
+    if (typeof parsed !== "object" || parsed === null) {
+      return;
+    }
+
+    const message = Object.fromEntries(Object.entries(parsed));
+
+    if (message.op !== "action.click") {
+      return;
+    }
+
+    const target = typeof message.target === "string" ? message.target : "";
+
+    const commandId =
+      typeof message.commandId === "string" ? message.commandId : "";
+
+    const element = target
+      ? scope.document.querySelector(`[data-veya-id="${target}"]`)
+      : null;
+
+    if (!(element instanceof HTMLElement)) {
+      transport?.send({ op: "action.done", commandId, traceId: "" });
+
+      return;
+    }
+
+    lastTraceId = "";
+
+    element.click();
+
+    transport?.send({ op: "action.done", commandId, traceId: lastTraceId });
+  };
+
   const onInteract = (event: Event) => {
     const trace = tracer.begin();
+
+    lastTraceId = trace.traceId;
+
     const componentId = ownerOf(event);
     const element = event.target instanceof Element ? event.target : null;
     const label = (element?.textContent ?? "").trim().slice(0, 80);
@@ -128,7 +173,10 @@ export function createRuntime(options: RuntimeOptions = {}) {
     started = true;
 
     if (options.hubUrl) {
-      transport = createTransport({ url: options.hubUrl });
+      transport = createTransport({
+        url: options.hubUrl,
+        onMessage: handleCommand,
+      });
     }
 
     stopErrors = observeErrors(

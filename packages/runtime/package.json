@@ -1,0 +1,17 @@
+{
+  "name": "@veya/runtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@veya/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2",
+    "msw": "^3.0.8",
+    "ws": "^8.23.1"
+  }
+}

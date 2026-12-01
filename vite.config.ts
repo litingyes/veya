@@ -141,7 +141,7 @@ export default defineConfig({
     "*.{ts,mts,cts,js,mjs,cjs,tsx,jsx}": "vp check --fix",
   },
   test: {
-    environment: "node",
+    environment: "jsdom",
     include: [
       "packages/*/src/**/*.test.ts",
       "packages/*/src/**/*.test.tsx",

@@ -83,7 +83,14 @@ export default defineConfig({
       "unicorn/prefer-node-protocol": "error",
       "landmines/colocated-tests": "error",
       "landmines/declared-test-inputs": "warn",
-      "landmines/max-exports-per-module": "warn",
+      "landmines/max-exports-per-module": [
+        "warn",
+        {
+          allow: {
+            "packages/protocol/src/index.ts": 12,
+          },
+        },
+      ],
       "landmines/max-file-lines": "warn",
       "landmines/max-files-per-directory": "warn",
       "landmines/no-clipboard-read-text": "error",

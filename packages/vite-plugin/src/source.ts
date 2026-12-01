@@ -16,11 +16,17 @@ export function annotateJsx(code: string, id: string) {
     return null;
   }
 
+  const root = process.cwd();
+
   if (id.includes("/node_modules/") || !code.includes("<")) {
     return null;
   }
 
-  const file = relativeFile(id, process.cwd());
+  if (!id.startsWith(root)) {
+    return null;
+  }
+
+  const file = relativeFile(id, root);
 
   const ast = parse(code, {
     sourceType: "module",

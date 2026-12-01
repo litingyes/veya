@@ -90,7 +90,11 @@ export function createRegistry(options: RegistryOptions = {}) {
       node.role = meta.role;
     }
 
-    const dataStatus = element.getAttribute("data-veya-status");
+    const dataStatus =
+      element.getAttribute("data-veya-status") ??
+      element
+        .querySelector("[data-veya-status]")
+        ?.getAttribute("data-veya-status");
 
     if (
       dataStatus === "idle" ||

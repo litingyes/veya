@@ -1,4 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { openSync, unwatchFile, watchFile } from "node:fs";
+import { appendFile, mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 
 export interface Ready {
@@ -6,74 +8,96 @@ export interface Ready {
   mcp: string;
 }
 
-function workspaceRoot() {
+export function workspaceRoot() {
   return path.resolve(process.cwd());
 }
 
-export function startDemo() {
-  const child = spawn(
-    path.join(workspaceRoot(), "node_modules/.bin/vp"),
-    ["-C", "apps/demo", "dev"],
-    {
-      cwd: workspaceRoot(),
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
-
-  return {
-    process: child,
-    ready: new Promise<void>((resolve, reject) => {
-      child.stdout?.on("data", (chunk: Buffer) => {
-        if (chunk.toString("utf8").includes("Local:")) {
-          resolve();
-        }
-      });
-
-      child.on("exit", (code) => {
-        reject(new Error(`demo exited with ${code ?? "a signal"}`));
-      });
-    }),
-  };
+function logPath(name: string) {
+  return path.join(workspaceRoot(), ".veya", "e2e", `${name}.log`);
 }
 
-export function startApp(target: string) {
+async function resetLog(name: string) {
+  const file = logPath(name);
+
+  await mkdir(path.dirname(file), { recursive: true });
+
+  await rm(file, { force: true });
+
+  return file;
+}
+
+function waitForLine(file: string, marker: string) {
+  return new Promise<string>((resolve) => {
+    watchFile(file, { interval: 50 }, () => {
+      void (async () => {
+        try {
+          const content = await readFile(file, "utf8");
+
+          const line = content
+            .split("\n")
+            .find((entry) => entry.includes(marker));
+
+          if (line) {
+            unwatchFile(file);
+
+            resolve(line);
+          }
+        } catch {
+          return;
+        }
+      })();
+    });
+  });
+}
+
+export async function startDemo(port = 5173) {
+  const file = await resetLog("demo");
+
+  const fd = openSync(file, "a");
+
+  const child = spawn(
+    path.join(workspaceRoot(), "node_modules/.bin/vp"),
+    ["-C", "apps/demo", "dev", "--port", String(port), "--strictPort", "false"],
+    { cwd: workspaceRoot(), stdio: ["ignore", fd, fd] },
+  );
+
+  const ready = waitForLine(file, "Local:");
+
+  return { process: child, ready, file };
+}
+
+export async function startApp(target: string, hubPort = 7317) {
+  const readyFile = logPath("ready");
+  const env = { ...process.env };
+
+  delete env.ELECTRON_RUN_AS_NODE;
+
+  await mkdir(path.dirname(readyFile), { recursive: true });
+
+  await rm(readyFile, { force: true });
+
   const child = spawn(
     path.join(workspaceRoot(), "apps/desktop/node_modules/.bin/electron"),
-    ["apps/desktop"],
+    ["apps/desktop", "--no-sandbox", "--disable-gpu"],
     {
       cwd: workspaceRoot(),
       env: {
-        ...process.env,
+        ...env,
         VEYA_HEADLESS: "1",
         VEYA_TARGET: target,
-        VEYA_HUB_PORT: "7317",
+        VEYA_HUB_PORT: String(hubPort),
+        VEYA_READY_FILE: readyFile,
       },
-      stdio: ["ignore", "pipe", "pipe"],
+      stdio: ["ignore", "ignore", "pipe"],
     },
   );
 
   return {
     process: child,
-    ready: new Promise<Ready>((resolve, reject) => {
-      child.stdout?.on("data", (chunk: Buffer) => {
-        const text = chunk.toString("utf8");
+    ready: waitForLine(readyFile, "veya:ready").then((line) => {
+      const payload: Ready = JSON.parse(line.slice("veya:ready ".length));
 
-        const line = text
-          .split("\n")
-          .find((entry) => entry.startsWith("veya:ready"));
-
-        if (line) {
-          resolve(JSON.parse(line.slice("veya:ready ".length)));
-        }
-      });
-
-      child.stderr?.on("data", (chunk: Buffer) => {
-        reject(new Error(chunk.toString("utf8")));
-      });
-
-      child.on("exit", (code) => {
-        reject(new Error(`veya exited with ${code ?? "a signal"}`));
-      });
+      return payload;
     }),
   };
 }
@@ -86,14 +110,18 @@ export function stop(child: ChildProcess | undefined) {
   child.kill("SIGTERM");
 }
 
+export async function note(message: string) {
+  await appendFile(
+    path.join(workspaceRoot(), ".veya", "e2e", "run.log"),
+    `${message}\n`,
+    "utf8",
+  );
+}
+
 export async function hubJson(base: string, route: string, init?: RequestInit) {
   const response = await fetch(`${base}${route}`, init);
 
   const text = await response.text();
 
   return JSON.parse(text);
-}
-
-export function eventOf(events: { type: string }[], type: string) {
-  return events.find((event) => event.type === type);
 }

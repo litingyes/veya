@@ -1,4 +1,5 @@
 import { app, BrowserWindow } from "electron";
+import { appendFile } from "node:fs/promises";
 import path from "node:path";
 import { createCdpClient } from "@veya/cdp";
 import { createHub, serveHub } from "@veya/hub";
@@ -73,7 +74,21 @@ async function bootstrap() {
     return undefined;
   });
 
+  product.webContents.on("did-fail-load", (_event, code, description, url) => {
+    process.stdout.write(`veya:load-failed ${code} ${description} ${url}\n`);
+  });
+
+  product.webContents.on("did-finish-load", () => {
+    process.stdout.write("veya:load-finished\n");
+  });
+
   await product.loadURL(target);
+
+  const probe: unknown = await product.webContents.executeJavaScript(
+    "JSON.stringify({ title: document.title, url: location.href, veya: typeof globalThis.__veya, readyState: document.readyState })",
+  );
+
+  process.stdout.write(`veya:page ${String(probe)}\n`);
 
   const deadline = Date.now() + 8_000;
 
@@ -104,9 +119,13 @@ async function bootstrap() {
     );
   }
 
-  process.stdout.write(
-    `veya:ready ${JSON.stringify({ hub: served.url, mcp: `${served.url}/mcp` })}\n`,
-  );
+  const ready = `veya:ready ${JSON.stringify({ hub: served.url, mcp: `${served.url}/mcp` })}\n`;
+
+  process.stdout.write(ready);
+
+  if (process.env.VEYA_READY_FILE) {
+    await appendFile(process.env.VEYA_READY_FILE, ready, "utf8");
+  }
 }
 
 app

@@ -64,6 +64,7 @@ h2 {
 }
 
 .panel {
+  min-width: 720px;
   background: #ffffff;
   border: 1px solid #e3e5ea;
   border-radius: 10px;

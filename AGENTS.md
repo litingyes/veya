@@ -14,7 +14,7 @@ rules and the agent interface.
 pnpm install              # vp config installs the git hooks
 pnpm check                # vp check (fmt, lint, typecheck) and vp test
 pnpm test                 # vp test run packages apps
-pnpm test:e2e             # vp test run test/e2e (needs a working Electron shell)
+pnpm test:e2e             # real Electron, demo dev server, 73xx hub; ~15s
 pnpm typecheck            # vp check --no-fmt --no-lint
 pnpm dev:demo             # the instrumented dashboard on 127.0.0.1:5173
 pnpm dev                  # the environment: hub, MCP, product and console windows

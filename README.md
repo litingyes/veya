@@ -24,7 +24,7 @@ the result to any agent.
 | Electron console, product window, MCP host      | `apps/desktop`      | built, Electron IPC blocked here |
 | Instrumented dashboard fixture                  | `apps/demo`         | done, 4 tests                    |
 
-`pnpm check` is green: formatting, lint, type check and 101 unit tests.
+`pnpm check` is green: formatting, lint, type check and 105 tests. `pnpm test:e2e` drives a real Electron app through the whole loop.
 
 ## Getting started
 
@@ -85,10 +85,10 @@ click in the product
 
 ## Status
 
-v0.1, pre-release, not published. The evidence loop is proven at the hub and protocol
-level; the Electron shell is built but its main process currently fails to resolve the
-Electron API in this environment (`require("electron")` returns the package path instead
-of the built-in module). See `docs/decisions.md` D-010. The acceptance suite in
-`test/e2e` is written against that shell and is therefore not green yet.
+v0.1, pre-release, not published. The loop is verified end to end: an instrumented Vite +
+React app reports components with source locations, the hub joins them with requests and
+state changes, the signal rules name the planted defects with evidence, and `perform`
+answers `ok: false` when the product never satisfies an expectation. See
+`docs/decisions.md` for what is deferred.
 
 Licensed under Apache-2.0.

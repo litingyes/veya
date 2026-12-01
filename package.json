@@ -10,7 +10,7 @@
     "dev": "pnpm --filter @veya/desktop dev",
     "dev:demo": "vp -C apps/demo dev",
     "test": "vp test run packages apps",
-    "test:e2e": "vp test run test/e2e",
+    "test:e2e": "vp test run test/e2e --hookTimeout=90000 --testTimeout=30000",
     "typecheck": "vp check --no-fmt --no-lint",
     "format": "vp fmt",
     "check": "vp check && vp test run packages apps"
@@ -21,6 +21,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@veya/protocol": "workspace:*",
     "jsdom": "^31.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -60,12 +60,26 @@ export function createRuntime(options: RuntimeOptions = {}) {
   let stopErrors: (() => void) | null = null;
   let started = false;
 
+  const pushSnapshot = () => {
+    transport?.send({ op: "snapshot", snapshot: inspect() });
+  };
+
   const emit = (input: EmitInput) => {
     const envelope = bus.emit(input);
 
     diagnostics.record(envelope);
 
     transport?.send({ op: "event", sessionId, event: envelope });
+
+    if (
+      envelope.type === "state.changed" ||
+      envelope.type === "network.request.completed" ||
+      envelope.type === "network.request.failed" ||
+      envelope.type === "error.uncaught" ||
+      envelope.type === "error.console"
+    ) {
+      pushSnapshot();
+    }
 
     return envelope;
   };
@@ -177,6 +191,22 @@ export function createRuntime(options: RuntimeOptions = {}) {
         url: options.hubUrl,
         onMessage: handleCommand,
       });
+
+      transport.send({
+        op: "hello",
+        session: {
+          id: sessionId,
+          url: scope.location.href,
+          route: scope.location.pathname,
+          title: scope.document.title || undefined,
+          mode: "human",
+          channel: { status: { runtime: true, cdp: false } },
+          viewport: viewport(),
+          startedAt: now(),
+        },
+      });
+
+      pushSnapshot();
     }
 
     stopErrors = observeErrors(

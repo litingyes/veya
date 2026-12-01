@@ -196,6 +196,19 @@ export function createHub(options: HubOptions = {}) {
       if (viewport && host) {
         probes = await host.probe(viewport);
 
+        if (
+          probes.overflow &&
+          probes.overflow.scrollWidth > probes.overflow.innerWidth + 1
+        ) {
+          artifactSeq += 1;
+
+          const artifactId = `shot_${artifactSeq}`;
+
+          await store.writeArtifact(artifactId, await host.screenshot());
+
+          probes = { ...probes, overflow: { ...probes.overflow, artifactId } };
+        }
+
         record.probes = probes;
       }
 

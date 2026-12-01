@@ -1,0 +1,189 @@
+import { once } from "node:events";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { WebSocket } from "ws";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { type Snapshot } from "@veya/protocol";
+import { startHub } from "@veya/hub";
+import { createHubOperations } from "./operations.ts";
+import { defineVeyaTools } from "./tools.ts";
+
+const snapshot: Snapshot = {
+  protocolVersion: "0.1",
+  sessionId: "ses_mcp",
+  capturedAt: 1_000,
+  url: "http://127.0.0.1:5173/",
+  route: "/",
+  viewport: { width: 1440, height: 900, dpr: 1 },
+  components: [
+    {
+      id: "dashboard.revenue",
+      type: "RevenueChart",
+      name: "RevenueChart",
+      status: "mounted",
+      visible: true,
+      loading: true,
+      dataStatus: "loading",
+      source: { file: "src/features/revenue/RevenueChart.tsx", line: 35 },
+    },
+  ],
+  state: { dashboard: { projectCount: 0 } },
+  diagnostics: {
+    errors: [],
+    consoleErrors: 0,
+    failedRequests: [],
+    slowRequests: [],
+    pendingRequests: 0,
+  },
+  channel: { runtime: true, cdp: false },
+};
+
+let hub: Awaited<ReturnType<typeof startHub>>;
+let socket: WebSocket;
+let client: Client;
+
+beforeAll(async () => {
+  hub = await startHub({ port: 0, dataDir: ".veya/mcp-test" });
+
+  socket = new WebSocket(`${hub.url.replace("http", "ws")}/v1/runtime`);
+
+  await once(socket, "open");
+
+  const welcomed = once(socket, "message");
+
+  socket.send(
+    JSON.stringify({
+      op: "hello",
+      session: {
+        id: "ses_mcp",
+        url: "http://127.0.0.1:5173/",
+        route: "/",
+        mode: "human",
+        channel: { status: { runtime: true, cdp: false } },
+        viewport: { width: 1440, height: 900, dpr: 1 },
+        startedAt: 1,
+      },
+    }),
+  );
+
+  await welcomed;
+
+  const snapshotAck = once(socket, "message");
+
+  socket.send(JSON.stringify({ op: "snapshot", snapshot }));
+
+  await snapshotAck;
+
+  const eventAck = once(socket, "message");
+
+  socket.send(
+    JSON.stringify({
+      op: "event",
+      event: {
+        id: "evt_1",
+        seq: 1,
+        sessionId: "ses_mcp",
+        traceId: "trc_1",
+        spanId: "spn_1",
+        t: 1_000,
+        source: "runtime",
+        type: "state.changed",
+        payload: { path: "dashboard.projectCount", current: 0 },
+      },
+    }),
+  );
+
+  await eventAck;
+
+  const ops = createHubOperations({ services: hub.services, baseUrl: hub.url });
+  const server = new McpServer({ name: "veya-test", version: "0.1" });
+
+  defineVeyaTools(server, ops);
+
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair();
+
+  client = new Client({ name: "veya-test-client", version: "0.1" });
+
+  await server.connect(serverTransport);
+
+  await client.connect(clientTransport);
+});
+
+afterAll(async () => {
+  await client.close();
+
+  socket.close();
+
+  await hub.close();
+});
+
+async function call(name: string, args: Record<string, unknown> = {}) {
+  const result = await client.callTool({ name, arguments: args });
+
+  const content: unknown = result.content;
+  const first = Array.isArray(content) ? content.at(0) : null;
+
+  const text =
+    first && typeof first === "object" && "text" in first ? first.text : null;
+
+  return typeof text === "string" ? JSON.parse(text) : null;
+}
+
+describe("veya mcp tools", () => {
+  it("lists the nine tools an agent gets", async () => {
+    const tools = await client.listTools();
+
+    expect(tools.tools.map((tool) => tool.name).toSorted()).toEqual([
+      "veya_events",
+      "veya_inspect",
+      "veya_navigate",
+      "veya_perform",
+      "veya_screenshot",
+      "veya_sessions",
+      "veya_signals",
+      "veya_state",
+      "veya_trace",
+    ]);
+  });
+
+  it("returns the semantic snapshot with source locations", async () => {
+    const inspection = await call("veya_inspect");
+
+    expect(inspection.components[0].source.file).toBe(
+      "src/features/revenue/RevenueChart.tsx",
+    );
+
+    expect(inspection.channel).toEqual({ runtime: true, cdp: false });
+  });
+
+  it("reads one state path and the evidence stream", async () => {
+    const count = await call("veya_state", { path: "dashboard.projectCount" });
+
+    const events = await call("veya_events", { limit: 10 });
+
+    expect(count).toBe(0);
+    expect(events).toHaveLength(1);
+    expect(events[0].type).toBe("state.changed");
+  });
+
+  it("evaluates the rules for the session", async () => {
+    const signals = await call("veya_signals");
+
+    expect(signals).toHaveLength(8);
+
+    expect(signals.map((signal: { rule: string }) => signal.rule)).toContain(
+      "R004",
+    );
+  });
+
+  it("fails a tool call pointed at a session that does not exist", async () => {
+    const result = await client.callTool({
+      name: "veya_inspect",
+      arguments: { sessionId: "ses_missing" },
+    });
+
+    expect(result.isError).toBe(true);
+  });
+});

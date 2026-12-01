@@ -70,6 +70,8 @@ export function createRuntimeChannel(
 
       handlers.onEvent(record, event);
 
+      socket.send({ op: "ack", kind: "event", seq: event.seq });
+
       return;
     }
 
@@ -79,6 +81,8 @@ export function createRuntimeChannel(
       record.snapshot = snapshot;
 
       handlers.onSnapshot(record, snapshot);
+
+      socket.send({ op: "ack", kind: "snapshot", seq: record.events.length });
 
       return;
     }

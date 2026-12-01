@@ -1,0 +1,181 @@
+import { type McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { jsonObjectSchema } from "@veya/protocol";
+import { type VeyaOperations } from "./ops.ts";
+
+const sessionArg = z
+  .string()
+  .optional()
+  .describe("Session id; defaults to the most recent session");
+
+function json(value: unknown) {
+  return {
+    content: [
+      {
+        type: "text" as const,
+        text: JSON.stringify(value, null, 2),
+      },
+    ],
+  };
+}
+
+export function defineVeyaTools(server: McpServer, ops: VeyaOperations) {
+  server.registerTool(
+    "veya_sessions",
+    {
+      title: "List Veya sessions",
+      description:
+        "List the product sessions the environment has observed, newest last.",
+      inputSchema: {},
+    },
+    async () => json(await ops.sessions()),
+  );
+
+  server.registerTool(
+    "veya_inspect",
+    {
+      title: "Inspect the product",
+      description:
+        "Return the semantic snapshot: components with source locations, business state, diagnostics and channel status.",
+      inputSchema: {
+        sessionId: sessionArg,
+        depth: z
+          .number()
+          .int()
+          .positive()
+          .optional()
+          .describe("Component tree depth to return"),
+      },
+    },
+    async ({ sessionId, depth }) =>
+      json(await ops.inspect({ sessionId, depth })),
+  );
+
+  server.registerTool(
+    "veya_state",
+    {
+      title: "Read business state",
+      description:
+        "Read the product state map, or one dotted path inside it, as the app reports it.",
+      inputSchema: {
+        sessionId: sessionArg,
+        path: z
+          .string()
+          .optional()
+          .describe("Dotted path, e.g. dashboard.projectCount"),
+      },
+    },
+    async ({ sessionId, path }) => json(await ops.state({ sessionId, path })),
+  );
+
+  server.registerTool(
+    "veya_events",
+    {
+      title: "Read the evidence stream",
+      description:
+        "Return recorded events, newest last. Filter by type, trace, sequence or limit.",
+      inputSchema: {
+        sessionId: sessionArg,
+        since: z.number().int().nonnegative().optional(),
+        type: z.string().optional(),
+        trace: z.string().optional(),
+        limit: z.number().int().positive().max(1_000).optional(),
+      },
+    },
+    async (input) => json(await ops.events(input)),
+  );
+
+  server.registerTool(
+    "veya_trace",
+    {
+      title: "Read one causal chain",
+      description:
+        "Return every event sharing a trace id, in order: interaction, request, state change, component.",
+      inputSchema: {
+        sessionId: sessionArg,
+        traceId: z.string().describe("Trace id to expand"),
+      },
+    },
+    async ({ sessionId, traceId }) =>
+      json(await ops.trace({ sessionId, traceId })),
+  );
+
+  server.registerTool(
+    "veya_signals",
+    {
+      title: "Run the deterministic checks",
+      description:
+        "Evaluate rules R001-R008 against the current evidence and return signals with their evidence.",
+      inputSchema: {
+        sessionId: sessionArg,
+        viewport: z
+          .object({
+            width: z.number().int().positive(),
+            height: z.number().int().positive(),
+          })
+          .optional()
+          .describe("Probe the layout at this viewport before evaluating"),
+      },
+    },
+    async ({ sessionId, viewport }) =>
+      json(await ops.signals({ sessionId, viewport })),
+  );
+
+  server.registerTool(
+    "veya_screenshot",
+    {
+      title: "Capture the product window",
+      description: "Capture a PNG of the product window and return its url.",
+      inputSchema: {
+        sessionId: sessionArg,
+        fullPage: z.boolean().optional(),
+      },
+    },
+    async ({ sessionId, fullPage }) =>
+      json(await ops.screenshot({ sessionId, fullPage })),
+  );
+
+  server.registerTool(
+    "veya_perform",
+    {
+      title: "Perform an action and verify it",
+      description:
+        "Click a semantic target, then wait for the expected events and state. A click that lands is not a behaviour that worked.",
+      inputSchema: {
+        sessionId: sessionArg,
+        target: z
+          .string()
+          .describe("Semantic id, e.g. project.create, or a CSS selector"),
+        expect: z
+          .object({
+            events: z.array(z.string()).optional(),
+            state: jsonObjectSchema.optional(),
+          })
+          .optional(),
+        timeoutMs: z.number().int().positive().max(60_000).optional(),
+      },
+    },
+    async ({ sessionId, target, expect, timeoutMs }) =>
+      json(
+        await ops.perform({
+          sessionId,
+          target,
+          ...(expect ? { expect } : {}),
+          ...(timeoutMs ? { timeoutMs } : {}),
+        }),
+      ),
+  );
+
+  server.registerTool(
+    "veya_navigate",
+    {
+      title: "Navigate the product window",
+      description: "Point the product window at a url under development.",
+      inputSchema: {
+        sessionId: sessionArg,
+        url: z.string().describe("Absolute http url"),
+      },
+    },
+    async ({ sessionId, url }) => json(await ops.navigate({ sessionId, url })),
+  );
+}

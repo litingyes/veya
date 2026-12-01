@@ -249,3 +249,5 @@ export function createRuntime(options: RuntimeOptions = {}) {
     emit,
   };
 }
+
+export type VeyaRuntime = ReturnType<typeof createRuntime>;

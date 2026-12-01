@@ -59,6 +59,7 @@ export default defineConfig({
         files: ["apps/**/*.tsx", "apps/**/*.ts", "packages/react/**/*.tsx"],
         plugins: ["react", "jsx-a11y"],
         rules: {
+          "react/react-in-jsx-scope": "off",
           "react/self-closing-comp": "error",
         },
       },

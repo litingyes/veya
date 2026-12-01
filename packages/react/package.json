@@ -1,0 +1,16 @@
+{
+  "name": "@veya/react",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@veya/protocol": "workspace:*",
+    "@veya/runtime": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

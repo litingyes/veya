@@ -9,6 +9,7 @@ export interface SessionSummary {
   id: string;
   url: string;
   route: string;
+  mode: string;
   events: number;
   runtime: boolean;
   cdp: boolean;
@@ -26,6 +27,8 @@ export function LivePanel(props: {
         <dl className="facts">
           <dt>Route</dt>
           <dd>{props.session.route}</dd>
+          <dt>Mode</dt>
+          <dd>{props.session.mode}</dd>
           <dt>Channels</dt>
           <dd>
             runtime {props.session.runtime ? "on" : "off"} · cdp{" "}

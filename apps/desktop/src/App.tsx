@@ -15,6 +15,8 @@ import {
 } from "./panels.tsx";
 
 export function App() {
+  const [sessions, setSessions] = useState<SessionSummary[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [session, setSession] = useState<SessionSummary | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [events, setEvents] = useState<EventEnvelope[]>([]);
@@ -24,17 +26,27 @@ export function App() {
     let cancelled = false;
 
     const tick = async () => {
-      const sessions = await getSessions();
+      const list = await getSessions();
 
       if (cancelled) {
         return;
       }
 
+      const live = list.sessions.filter((entry) => entry.replacedBy === null);
+
       const active =
-        sessions.sessions.findLast((entry) => entry.replacedBy === null) ??
+        live.find((entry) => entry.id === selectedId) ??
+        live.findLast((entry) => entry.mode === "human") ??
+        live.at(-1) ??
         null;
 
+      setSessions(live);
+
       setSession(active);
+
+      if (active && active.id !== selectedId) {
+        setSelectedId(active.id);
+      }
 
       if (!active) {
         return;
@@ -68,15 +80,32 @@ export function App() {
 
       clearInterval(timer);
     };
-  }, []);
+  }, [selectedId]);
 
   return (
     <main className="console">
       <header>
-        <h1>Veya</h1>
-        <p className="muted">
-          The environment where an agent can see what its product does.
-        </p>
+        <div>
+          <h1>Veya</h1>
+          <p className="muted">
+            The environment where an agent can see what its product does.
+          </p>
+        </div>
+        {sessions.length > 0 ? (
+          <label className="session-picker">
+            <span>Session</span>
+            <select
+              value={selectedId ?? ""}
+              onChange={(event) => setSelectedId(event.target.value || null)}
+            >
+              {sessions.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.mode} · {entry.route}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
       </header>
       <div className="columns">
         <div className="column">

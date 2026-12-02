@@ -19,6 +19,34 @@ body {
   padding: 24px;
 }
 
+.console > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.session-picker {
+  display: grid;
+  gap: 6px;
+  color: #8b93a7;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.session-picker select {
+  border: 1px solid #232838;
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: #12151d;
+  color: #e7e9ee;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 header h1 {
   margin: 0 0 4px;
   font-size: 20px;

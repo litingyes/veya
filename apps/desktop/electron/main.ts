@@ -27,18 +27,64 @@ if (process.env.VEYA_HEADLESS === "1") {
 const port = Number(process.env.VEYA_HUB_PORT ?? 7317);
 const headless = process.env.VEYA_HEADLESS === "1";
 const target = process.env.VEYA_TARGET ?? "http://127.0.0.1:5173";
+const agentTarget = process.env.VEYA_AGENT_TARGET || target;
+
+function wireWindow(window: BrowserWindow, label: string) {
+  window.webContents.on("did-fail-load", (_event, code, description, url) => {
+    process.stdout.write(
+      `veya:load-failed ${label} ${code} ${description} ${url}\n`,
+    );
+  });
+
+  window.webContents.on("did-finish-load", () => {
+    process.stdout.write(`veya:load-finished ${label}\n`);
+  });
+}
+
+function attachCdp(cdp: ReturnType<typeof createCdpClient>, label: string) {
+  void cdp
+    .enable()
+    .then(() => {
+      process.stdout.write(`veya:cdp-ready ${label}\n`);
+
+      return undefined;
+    })
+    .catch((error: unknown) => {
+      process.stdout.write(
+        `veya:cdp-unavailable ${label} ${error instanceof Error ? error.message : String(error)}\n`,
+      );
+
+      return undefined;
+    });
+}
+
+function log(message: string) {
+  process.stdout.write(`veya:hub ${message}\n`);
+}
 
 async function bootstrap() {
-  const product = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    show: !headless,
-    title: "Veya — product",
-    webPreferences: {
-      preload: path.join(app.getAppPath(), "dist-electron/preload.mjs"),
-      backgroundThrottling: false,
-    },
-  });
+  const preloadPath = path.join(app.getAppPath(), "dist-electron/preload.mjs");
+
+  const createProductWindow = (title: string, agent: boolean) =>
+    new BrowserWindow({
+      width: 1440,
+      height: 900,
+      show: !headless,
+      title,
+      webPreferences: {
+        preload: preloadPath,
+        backgroundThrottling: false,
+        ...(agent
+          ? {
+              partition: "persist:veya-agent",
+              additionalArguments: ["--veya-window=agent"],
+            }
+          : {}),
+      },
+    });
+
+  const human = createProductWindow("Veya — product", false);
+  const agent = createProductWindow("Veya — agent", true);
 
   const consoleWindow = new BrowserWindow({
     width: 1280,
@@ -46,13 +92,19 @@ async function bootstrap() {
     show: !headless,
     title: "Veya — console",
     webPreferences: {
-      preload: path.join(app.getAppPath(), "dist-electron/preload.mjs"),
+      preload: preloadPath,
     },
   });
 
-  const cdp = createCdpClient(createCdpTarget(product.webContents));
-  const host = createHost({ product, cdp });
-  const hub = createHub({ host });
+  const humanCdp = createCdpClient(createCdpTarget(human.webContents));
+  const agentCdp = createCdpClient(createCdpTarget(agent.webContents));
+  const humanHost = createHost({ product: human, cdp: humanCdp });
+  const agentHost = createHost({ product: agent, cdp: agentCdp });
+
+  const hub = createHub({
+    logger: log,
+    hostFor: (session) => (session.mode === "human" ? humanHost : agentHost),
+  });
 
   const operations = createHubOperations({
     services: hub.services,
@@ -61,95 +113,101 @@ async function bootstrap() {
 
   const served = await serveHub(hub, {
     port,
-    host,
+    logger: log,
     fallback: createMcpHandler(operations),
   });
 
-  const attachCdp = () => {
-    void cdp
-      .enable()
-      .then(() => {
-        process.stdout.write("veya:cdp-ready\n");
+  wireWindow(human, "human");
 
-        return undefined;
-      })
-      .catch((error: unknown) => {
-        process.stdout.write(
-          `veya:cdp-unavailable ${error instanceof Error ? error.message : String(error)}\n`,
-        );
+  wireWindow(agent, "agent");
 
-        return undefined;
-      });
-  };
+  const loadProduct = async (
+    window: BrowserWindow,
+    label: string,
+    url: string,
+  ) => {
+    let settled = false;
 
-  attachCdp();
+    const load = async (attempt: number): Promise<void> => {
+      try {
+        await window.loadURL(url);
 
-  product.webContents.on("did-fail-load", (_event, code, description, url) => {
-    process.stdout.write(`veya:load-failed ${code} ${description} ${url}\n`);
-  });
+        if (settled) {
+          return;
+        }
 
-  product.webContents.on("did-finish-load", () => {
-    process.stdout.write("veya:load-finished\n");
-  });
+        settled = true;
 
-  let settled = false;
+        process.stdout.write(`veya:loaded ${label} ${url}\n`);
 
-  const loadProduct = async (attempt: number): Promise<void> => {
-    try {
-      await product.loadURL(target);
+        if (label === "human") {
+          attachCdp(humanCdp, "human");
+        } else {
+          attachCdp(agentCdp, "agent");
+        }
 
-      if (settled) {
+        const probe: unknown = await window.webContents
+          .executeJavaScript(
+            "JSON.stringify({ title: document.title, url: location.href, veya: typeof globalThis.__veya, window: globalThis.veyaWindow?.kind ?? null, readyState: document.readyState })",
+          )
+          .catch(() => "null");
+
+        process.stdout.write(`veya:page ${label} ${String(probe)}\n`);
+
         return;
+      } catch {
+        if (attempt === 1 || attempt % 10 === 0) {
+          process.stdout.write(
+            `veya:load-waiting ${label} ${url} — start the app under development, for example \`pnpm dev:demo\`\n`,
+          );
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
+
+        return load(attempt + 1);
       }
+    };
 
-      settled = true;
-
-      process.stdout.write(`veya:loaded ${target}\n`);
-
-      attachCdp();
-
-      const probe: unknown = await product.webContents
-        .executeJavaScript(
-          "JSON.stringify({ title: document.title, url: location.href, veya: typeof globalThis.__veya, readyState: document.readyState })",
-        )
-        .catch(() => "null");
-
-      process.stdout.write(`veya:page ${String(probe)}\n`);
-
-      return;
-    } catch {
-      if (attempt === 1 || attempt % 10 === 0) {
-        process.stdout.write(
-          `veya:load-waiting ${target} — start the app under development, for example \`pnpm dev:demo\`\n`,
-        );
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 1_000));
-
-      return loadProduct(attempt + 1);
-    }
+    void load(1);
   };
 
-  void loadProduct(1);
+  attachCdp(humanCdp, "human");
 
-  const waitForRuntime = async (): Promise<void> => {
-    const deadline = Date.now() + 20_000;
+  attachCdp(agentCdp, "agent");
 
+  void loadProduct(human, "human", target);
+
+  void loadProduct(agent, "agent", agentTarget);
+
+  const waitForSessions = async (
+    deadline = Date.now() + 20_000,
+  ): Promise<void> => {
     const live = hub.services
       .sessions()
-      .some((session) => session.runtime && session.replacedBy === null);
+      .filter((session) => session.runtime && session.replacedBy === null);
 
-    if (live || Date.now() > deadline) {
+    const humanReady = live.some((session) => session.mode === "human");
+    const agentReady = live.some((session) => session.mode === "agent");
+
+    if (humanReady && agentReady) {
+      return;
+    }
+
+    if (Date.now() > deadline) {
+      process.stdout.write(
+        `veya:sessions-timeout human=${humanReady} agent=${agentReady}\n`,
+      );
+
       return;
     }
 
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    return waitForRuntime();
+    return waitForSessions(deadline);
   };
 
   if (process.env.VEYA_WAIT_FOR_SESSION === "1") {
-    await waitForRuntime();
+    await waitForSessions();
   }
 
   const renderer =

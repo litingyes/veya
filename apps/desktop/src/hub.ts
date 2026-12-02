@@ -1,4 +1,8 @@
-import { type EventEnvelope, type Signal, type Snapshot } from "@veya/protocol";
+import {
+  type ContextDocument,
+  type EventEnvelope,
+  type Snapshot,
+} from "@veya/protocol";
 import { type SessionSummary } from "./panels.tsx";
 
 export const hubUrl = "http://127.0.0.1:7317";
@@ -15,8 +19,8 @@ export interface EventsPayload {
   events: EventEnvelope[];
 }
 
-export interface SignalsPayload {
-  signals: Signal[];
+export interface ContextPayload {
+  context: ContextDocument | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -77,16 +81,16 @@ export async function getEvents(id: string) {
   return payload;
 }
 
-export async function getSignals(id: string) {
-  const data = await read(`/v1/sessions/${id}/signals`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: "{}",
-  });
+export async function getContext(id: string) {
+  const data = await read(`/v1/sessions/${id}/context`);
 
-  const payload: SignalsPayload = {
-    signals: listOf<Signal>(data, "signals"),
-  };
+  const raw = isRecord(data) ? data.context : null;
+
+  const context: ContextDocument | null = isRecord(raw)
+    ? JSON.parse(JSON.stringify(raw))
+    : null;
+
+  const payload: ContextPayload = { context };
 
   return payload;
 }

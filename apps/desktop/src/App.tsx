@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
-import { type EventEnvelope, type Signal, type Snapshot } from "@veya/protocol";
-import { getDetail, getEvents, getSessions, getSignals } from "./hub.ts";
+import {
+  type ContextDocument,
+  type EventEnvelope,
+  type Snapshot,
+} from "@veya/protocol";
+import { getContext, getDetail, getEvents, getSessions } from "./hub.ts";
 import {
   ContextPanel,
   InspectorPanel,
@@ -14,7 +18,7 @@ export function App() {
   const [session, setSession] = useState<SessionSummary | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [events, setEvents] = useState<EventEnvelope[]>([]);
-  const [signals, setSignals] = useState<Signal[]>([]);
+  const [context, setContext] = useState<ContextDocument | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -36,10 +40,10 @@ export function App() {
         return;
       }
 
-      const [detail, stream, evaluated] = await Promise.all([
+      const [detail, stream, brief] = await Promise.all([
         getDetail(active.id),
         getEvents(active.id),
-        getSignals(active.id),
+        getContext(active.id),
       ]);
 
       if (cancelled) {
@@ -50,7 +54,7 @@ export function App() {
 
       setEvents(stream.events);
 
-      setSignals(evaluated.signals);
+      setContext(brief.context);
     };
 
     void tick();
@@ -81,10 +85,10 @@ export function App() {
         </div>
         <div className="column">
           <InspectorPanel snapshot={snapshot} />
-          <ContextPanel snapshot={snapshot} />
+          <ContextPanel context={context} />
         </div>
         <div className="column">
-          <SignalsPanel signals={signals} />
+          <SignalsPanel signals={context?.signals ?? []} />
         </div>
       </div>
     </main>

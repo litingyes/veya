@@ -1,4 +1,9 @@
-import { type EventEnvelope, type Signal, type Snapshot } from "@veya/protocol";
+import {
+  type ContextDocument,
+  type EventEnvelope,
+  type Signal,
+  type Snapshot,
+} from "@veya/protocol";
 
 export interface SessionSummary {
   id: string;
@@ -92,25 +97,35 @@ export function InspectorPanel(props: { snapshot: Snapshot | null }) {
   );
 }
 
-export function ContextPanel(props: { snapshot: Snapshot | null }) {
+export function ContextPanel(props: { context: ContextDocument | null }) {
+  const context = props.context;
+
+  if (!context) {
+    return (
+      <section className="panel">
+        <h2>Agent context</h2>
+        <p className="muted">No agent brief yet.</p>
+      </section>
+    );
+  }
+
+  const brief = context.baseline ? "baseline" : `diff since ${context.since}`;
+
   return (
     <section className="panel">
       <h2>Agent context</h2>
-      <pre className="context">
-        {props.snapshot
-          ? JSON.stringify(
-              {
-                route: props.snapshot.route,
-                channel: props.snapshot.channel,
-                components: props.snapshot.components.length,
-                state: props.snapshot.state,
-                diagnostics: props.snapshot.diagnostics,
-              },
-              null,
-              2,
-            )
-          : "{}"}
-      </pre>
+      <dl className="facts">
+        <dt>Brief</dt>
+        <dd>{brief}</dd>
+        <dt>Budget</dt>
+        <dd>
+          {context.budget.usedBytes} / {context.budget.maxBytes} bytes
+          {context.budget.truncated ? " · truncated" : ""}
+        </dd>
+        <dt>Cursor</dt>
+        <dd>{context.cursor}</dd>
+      </dl>
+      <pre className="context">{JSON.stringify(context, null, 2)}</pre>
     </section>
   );
 }

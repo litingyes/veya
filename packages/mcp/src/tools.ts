@@ -1,6 +1,6 @@
 import { type McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { jsonObjectSchema } from "@veya/protocol";
+import { CONTEXT_BUDGET, jsonObjectSchema } from "@veya/protocol";
 import { type VeyaOperations } from "./ops.ts";
 
 const sessionArg = z
@@ -19,6 +19,17 @@ function json(value: unknown) {
   };
 }
 
+function jsonCompact(value: unknown) {
+  return {
+    content: [
+      {
+        type: "text" as const,
+        text: JSON.stringify(value),
+      },
+    ],
+  };
+}
+
 export function defineVeyaTools(server: McpServer, ops: VeyaOperations) {
   server.registerTool(
     "veya_sessions",
@@ -32,11 +43,38 @@ export function defineVeyaTools(server: McpServer, ops: VeyaOperations) {
   );
 
   server.registerTool(
+    "veya_context",
+    {
+      title: "Read the agent brief",
+      description:
+        "Return a compact, budgeted brief of the running screen: failing signals with evidence, source-linked components, business state, diagnostics and recent events. Pass the returned cursor as `since` to receive only what changed. Omitted material is counted in `omitted` and suggested in `next`.",
+      inputSchema: {
+        sessionId: sessionArg,
+        since: z
+          .string()
+          .min(1)
+          .max(80)
+          .optional()
+          .describe("Cursor from a previous veya_context response"),
+        maxBytes: z
+          .number()
+          .int()
+          .min(CONTEXT_BUDGET.min)
+          .max(CONTEXT_BUDGET.max)
+          .optional()
+          .describe(`UTF-8 byte budget; defaults to ${CONTEXT_BUDGET.default}`),
+      },
+    },
+    async ({ sessionId, since, maxBytes }) =>
+      jsonCompact(await ops.context({ sessionId, since, maxBytes })),
+  );
+
+  server.registerTool(
     "veya_inspect",
     {
       title: "Inspect the product",
       description:
-        "Return the semantic snapshot: components with source locations, business state, diagnostics and channel status.",
+        "Return the full semantic snapshot: complete component tree with bounds and props, business state, diagnostics and channel status. Prefer veya_context for the budgeted brief.",
       inputSchema: {
         sessionId: sessionArg,
         depth: z

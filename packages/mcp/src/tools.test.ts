@@ -132,10 +132,11 @@ async function call(name: string, args: Record<string, unknown> = {}) {
 }
 
 describe("veya mcp tools", () => {
-  it("lists the nine tools an agent gets", async () => {
+  it("lists the ten tools an agent gets", async () => {
     const tools = await client.listTools();
 
     expect(tools.tools.map((tool) => tool.name).toSorted()).toEqual([
+      "veya_context",
       "veya_events",
       "veya_inspect",
       "veya_navigate",
@@ -176,6 +177,84 @@ describe("veya mcp tools", () => {
     expect(signals.map((signal: { rule: string }) => signal.rule)).toContain(
       "R004",
     );
+  });
+
+  it("returns a budgeted context baseline and then a diff", async () => {
+    const baseline = await call("veya_context", { maxBytes: 4_096 });
+
+    expect(baseline.baseline).toBe(true);
+    expect(baseline.cursor).toBeTruthy();
+
+    expect(baseline.components[0].source.file).toBe(
+      "src/features/revenue/RevenueChart.tsx",
+    );
+
+    expect(baseline.budget.maxBytes).toBe(4_096);
+
+    const eventAck = once(socket, "message");
+
+    socket.send(
+      JSON.stringify({
+        op: "event",
+        event: {
+          id: "evt_2",
+          seq: 2,
+          sessionId: "ses_mcp",
+          traceId: "trc_2",
+          spanId: "spn_2",
+          t: 2_000,
+          source: "runtime",
+          type: "state.changed",
+          payload: {
+            path: "dashboard.projectCount",
+            previous: 0,
+            current: 1,
+          },
+        },
+      }),
+    );
+
+    await eventAck;
+
+    const snapshotAck = once(socket, "message");
+
+    socket.send(
+      JSON.stringify({
+        op: "snapshot",
+        snapshot: {
+          ...snapshot,
+          capturedAt: 2_000,
+          state: { dashboard: { projectCount: 1 } },
+        },
+      }),
+    );
+
+    await snapshotAck;
+
+    const diff = await call("veya_context", { since: baseline.cursor });
+
+    expect(diff.baseline).toBe(false);
+
+    expect(
+      diff.changes.state.some(
+        (change: { path: string }) => change.path === "dashboard.projectCount",
+      ),
+    ).toBe(true);
+
+    expect(
+      diff.changes.events.some((event: { seq: number }) => event.seq === 2),
+    ).toBe(true);
+
+    const unknown = await call("veya_context", { since: "ctx_missing" });
+
+    expect(unknown).toMatchObject({
+      baseline: true,
+      baselineReason: "cursor_unavailable",
+    });
+
+    const budgeted = await call("veya_context", { maxBytes: 1_024 });
+
+    expect(budgeted.budget.usedBytes).toBeLessThanOrEqual(1_024);
   });
 
   it("fails a tool call pointed at a session that does not exist", async () => {

@@ -86,6 +86,11 @@ export function createHubOperations(options: {
         trace: input.traceId,
         limit: 1_000,
       }),
+    context: async (input) =>
+      services.context(requiredSession(services, input.sessionId), {
+        ...(input.since ? { since: input.since } : {}),
+        ...(input.maxBytes !== undefined ? { maxBytes: input.maxBytes } : {}),
+      }),
     signals: async (input) =>
       services.signals(
         requiredSession(services, input.sessionId),

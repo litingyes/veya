@@ -1,5 +1,6 @@
 import {
   type ActionResult,
+  type ContextDocument,
   type EventEnvelope,
   type JsonObject,
   type JsonValue,
@@ -31,6 +32,11 @@ export interface TraceInput extends SessionTarget {
   traceId: string;
 }
 
+export interface ContextInput extends SessionTarget {
+  since?: string;
+  maxBytes?: number;
+}
+
 export interface SignalsInput extends SessionTarget {
   viewport?: { width: number; height: number };
 }
@@ -55,6 +61,7 @@ export interface VeyaOperations {
   state(input: StateInput): Promise<JsonValue>;
   events(input: EventsInput): Promise<EventEnvelope[]>;
   trace(input: TraceInput): Promise<EventEnvelope[]>;
+  context(input: ContextInput): Promise<ContextDocument | null>;
   signals(input: SignalsInput): Promise<Signal[]>;
   screenshot(
     input: ScreenshotInput,

@@ -10,6 +10,7 @@ import {
 
 interface SessionRow {
   id: string;
+  mode: string;
   runtime: boolean;
   replacedBy: string | null;
 }
@@ -18,6 +19,8 @@ let demo: Awaited<ReturnType<typeof startDemo>>;
 let app: Awaited<ReturnType<typeof startApp>>;
 let ready: Ready;
 let sessionId = "";
+let humanSessionId = "";
+let agentSessionId = "";
 
 beforeAll(async () => {
   demo = await startDemo(5173);
@@ -34,11 +37,15 @@ beforeAll(async () => {
     JSON.stringify(sessions.sessions ?? []),
   );
 
-  const live = rows.findLast(
+  const live = rows.filter(
     (session) => session.runtime && session.replacedBy === null,
   );
 
-  sessionId = live?.id ?? "";
+  humanSessionId = live.find((session) => session.mode === "human")?.id ?? "";
+
+  agentSessionId = live.find((session) => session.mode === "agent")?.id ?? "";
+
+  sessionId = humanSessionId;
 });
 
 afterAll(() => {
@@ -47,8 +54,8 @@ afterAll(() => {
   stop(demo?.process);
 });
 
-async function snapshot() {
-  const payload = await hubJson(ready.hub, `/v1/sessions/${sessionId}`);
+async function snapshotFor(id: string) {
+  const payload = await hubJson(ready.hub, `/v1/sessions/${id}`);
 
   const text = JSON.stringify(payload.snapshot ?? null);
   const snap: Snapshot | null = JSON.parse(text);
@@ -56,12 +63,20 @@ async function snapshot() {
   return snap;
 }
 
-async function command(body: unknown) {
-  return hubJson(ready.hub, `/v1/sessions/${sessionId}/commands`, {
+async function snapshot() {
+  return snapshotFor(sessionId);
+}
+
+async function commandFor(id: string, body: unknown) {
+  return hubJson(ready.hub, `/v1/sessions/${id}/commands`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ command: body }),
   });
+}
+
+async function command(body: unknown) {
+  return commandFor(sessionId, body);
 }
 
 describe("veya acceptance", () => {
@@ -73,6 +88,9 @@ describe("veya acceptance", () => {
     expect(health.ok).toBe(true);
     expect(ready.mcp).toBe(`${ready.hub}/mcp`);
     expect(sessionId).not.toBe("");
+    expect(humanSessionId).not.toBe("");
+    expect(agentSessionId).not.toBe("");
+    expect(agentSessionId).not.toBe(humanSessionId);
     expect(snap?.channel.runtime).toBe(true);
 
     const revenue = snap?.components.find(
@@ -250,5 +268,34 @@ describe("veya acceptance", () => {
       baseline: true,
       baselineReason: "cursor_unavailable",
     });
+  });
+
+  it("routes commands to the window that owns the session", async () => {
+    const humanBefore = await snapshotFor(humanSessionId);
+
+    const resized = await commandFor(agentSessionId, {
+      kind: "resize",
+      value: "500x500",
+    });
+
+    expect(resized.ok).toBe(true);
+
+    const opened = await commandFor(agentSessionId, {
+      kind: "perform",
+      target: "project.create",
+      expect: { state: { "dashboard.dialogOpen": true } },
+      timeoutMs: 5_000,
+    });
+
+    expect(opened.ok).toBe(true);
+
+    const agentAfter = await snapshotFor(agentSessionId);
+
+    const humanAfter = await snapshotFor(humanSessionId);
+
+    expect(agentAfter?.viewport.width).toBeGreaterThan(400);
+    expect(agentAfter?.viewport.width).toBeLessThan(600);
+    expect(humanAfter?.viewport.width).toBe(humanBefore?.viewport.width);
+    expect(humanAfter?.url).toBe(humanBefore?.url);
   });
 });

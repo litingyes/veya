@@ -6,23 +6,24 @@ An agent that wrote a screen still cannot answer: what is this component for, wh
 it in, which request feeds it, and which file should change. Veya closes that gap. The
 desktop app is the runtime: its own Chromium opens the product under development, a
 runtime SDK reports structure, state and events from inside the page, CDP reports what the
-page actually is, the hub joins both into one evidence stream, and an MCP endpoint hands
-the result to any agent.
+page actually is, the hub joins both into one evidence stream, a context compiler turns
+that evidence into a budgeted brief, and an MCP endpoint hands the result to any agent.
 
 ## What exists today
 
-| Layer                                           | Package             | State                            |
-| ----------------------------------------------- | ------------------- | -------------------------------- |
-| Protocol (events, snapshots, signals, commands) | `@veya/protocol`    | done, 23 tests                   |
-| In-app sensor core                              | `@veya/runtime`     | done, 31 tests                   |
-| React boundaries and state bridge               | `@veya/react`       | done, 7 tests                    |
-| Vite injection and JSX source annotation        | `@veya/vite-plugin` | done, 9 tests                    |
-| CDP client over an injectable target            | `@veya/cdp`         | done, 8 tests                    |
-| Sessions, evidence store, commands              | `@veya/hub`         | done, 6 tests                    |
-| Deterministic signals R001–R008                 | `@veya/signals`     | done, 8 tests                    |
-| Nine MCP tools over Streamable HTTP             | `@veya/mcp`         | done, 5 tests                    |
-| Electron console, product window, MCP host      | `apps/desktop`      | built, Electron IPC blocked here |
-| Instrumented dashboard fixture                  | `apps/demo`         | done, 4 tests                    |
+| Layer                                           | Package             | State                   |
+| ----------------------------------------------- | ------------------- | ----------------------- |
+| Protocol (events, snapshots, signals, commands) | `@veya/protocol`    | done, 31 tests          |
+| In-app sensor core                              | `@veya/runtime`     | done, 31 tests          |
+| React boundaries and state bridge               | `@veya/react`       | done, 7 tests           |
+| Vite injection and JSX source annotation        | `@veya/vite-plugin` | done, 9 tests           |
+| CDP client over an injectable target            | `@veya/cdp`         | done, 8 tests           |
+| Sessions, evidence store, commands, context     | `@veya/hub`         | done, 11 tests          |
+| Deterministic signals R001–R008                 | `@veya/signals`     | done, 8 tests           |
+| Budgeted context brief and diffs                | `@veya/context`     | done, 21 tests          |
+| Ten MCP tools over Streamable HTTP              | `@veya/mcp`         | done, 6 tests           |
+| Electron console, product window, MCP host      | `apps/desktop`      | built, acceptance green |
+| Instrumented dashboard fixture                  | `apps/demo`         | done, 4 tests           |
 
 `pnpm check` is green: formatting, lint, type check, the unit tests, the bilingual docs check and the docs build. `pnpm test:e2e` drives a real Electron app through the whole loop.
 
@@ -48,8 +49,8 @@ Point an MCP client at the running app:
 }
 ```
 
-The tools are `veya_sessions`, `veya_inspect`, `veya_state`, `veya_events`, `veya_trace`,
-`veya_signals`, `veya_screenshot`, `veya_perform` and `veya_navigate`. The app serves MCP
+The tools are `veya_sessions`, `veya_context`, `veya_inspect`, `veya_state`, `veya_events`,
+`veya_trace`, `veya_signals`, `veya_screenshot`, `veya_perform` and `veya_navigate`. The app serves MCP
 over HTTP; `@veya/mcp` also exports `serveMcpStdio` for embedders, but no CLI wraps it in
 this checkout.
 
@@ -66,6 +67,8 @@ click in the product
         ↓
    signals R001–R008 (deterministic, evidence attached)
         ↓
+   context compiler → budgeted brief, cursor for the next diff
+        ↓
    MCP → the agent reads the chain and edits the source
 ```
 
@@ -74,7 +77,8 @@ click in the product
 1. **Agent-native, not AI-enhanced.** Context, evidence and actions are designed for a
    reader that never sees a pixel.
 2. **Runtime first.** The application as it runs is the subject, not its source tree.
-3. **Context is everything.** Small, incremental, source-linked snapshots beat screenshots.
+3. **Context is everything.** Small, incremental, source-linked briefs beat screenshots and
+   full snapshots.
 4. **Evidence before judgement.** Every signal carries the trace, component, request or
    artefact that proves it.
 5. **Closed loop.** Find, locate, fix, re-run, verify.

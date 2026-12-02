@@ -9,18 +9,19 @@
 
 ## D — Architecture
 
-| ID    | Decision                                                                                                                             | Status   | Implementation            |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------ | -------- | ------------------------- |
-| D-001 | Nine packages plus two apps; `@veya/protocol` is the only cross-boundary contract                                                    | Accepted | Done                      |
-| D-002 | The desktop app is the runtime: its Chromium renders the product under development                                                   | Accepted | Done                      |
-| D-003 | No Chromium fork; Electron's own browser plus CDP                                                                                    | Accepted | Done                      |
-| D-004 | No Playwright and no system Chrome; downloads were unreachable and the app owns the browser                                          | Accepted | Done                      |
-| D-005 | MCP is served by the app at `POST /mcp` (Streamable HTTP, stateless); `veya mcp` is a stdio bridge                                   | Accepted | Done                      |
-| D-006 | Hub and MCP listen on `127.0.0.1` only, no auth: a local development tool                                                            | Accepted | Done                      |
-| D-007 | Injection happens only in development builds                                                                                         | Accepted | Done                      |
-| D-008 | Deterministic signals first; LLM judges are a later, separate layer                                                                  | Accepted | Done                      |
-| D-009 | No `@vitejs/plugin-react`: Vite+ inlines Vite, so the plugin must stay self-contained                                                | Accepted | Done                      |
-| D-010 | The Electron main process is built by `vite-plugin-electron`; the app owns the product window, the console, the hub and the MCP host | Accepted | Done; `test/e2e` is green |
+| ID    | Decision                                                                                                                                                                                                    | Status   | Implementation            |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------- |
+| D-001 | Ten packages plus two apps; `@veya/protocol` is the only cross-boundary contract                                                                                                                            | Accepted | Done                      |
+| D-002 | The desktop app is the runtime: its Chromium renders the product under development                                                                                                                          | Accepted | Done                      |
+| D-003 | No Chromium fork; Electron's own browser plus CDP                                                                                                                                                           | Accepted | Done                      |
+| D-004 | No Playwright and no system Chrome; downloads were unreachable and the app owns the browser                                                                                                                 | Accepted | Done                      |
+| D-005 | MCP is served by the app at `POST /mcp` (Streamable HTTP, stateless); `veya mcp` is a stdio bridge                                                                                                          | Accepted | Done                      |
+| D-006 | Hub and MCP listen on `127.0.0.1` only, no auth: a local development tool                                                                                                                                   | Accepted | Done                      |
+| D-007 | Injection happens only in development builds                                                                                                                                                                | Accepted | Done                      |
+| D-008 | Deterministic signals first; LLM judges are a later, separate layer                                                                                                                                         | Accepted | Done                      |
+| D-009 | No `@vitejs/plugin-react`: Vite+ inlines Vite, so the plugin must stay self-contained                                                                                                                       | Accepted | Done                      |
+| D-010 | The Electron main process is built by `vite-plugin-electron`; the app owns the product window, the console, the hub and the MCP host                                                                        | Accepted | Done; `test/e2e` is green |
+| D-011 | Context is compiled on demand into a budgeted brief: `@veya/context` projects the latest snapshot and events, the hub keeps a bounded snapshot history for cursors, and the console reads the same document | Accepted | Done                      |
 
 D-010 was blocked in the first build: `require("electron")` returned the package path string and ESM named exports were absent. `vite-plugin-electron` now builds the main process, and the acceptance suite drives the real app.
 
@@ -36,13 +37,14 @@ D-010 was blocked in the first build: `require("electron")` returned the package
 
 ## T — Protocol
 
-| ID    | Decision                                                                                         | Status   | Implementation |
-| ----- | ------------------------------------------------------------------------------------------------ | -------- | -------------- |
-| T-001 | One envelope per event: `seq`, `sessionId`, `traceId`, `spanId`, `source`, `type`, `payload`     | Accepted | Done           |
-| T-002 | `traceId` links a user action to every request, state change and component it caused             | Accepted | Done           |
-| T-003 | Snapshots carry components with `source: null` rather than a missing branch; `R008` reports them | Accepted | Done           |
-| T-004 | Non-serialisable state is sanitised (`Date`, `Map`, `Set`, cycles), never thrown                 | Accepted | Done           |
-| T-005 | Signals return pass and fail; only failures carry evidence                                       | Accepted | Done           |
+| ID    | Decision                                                                                                                                               | Status   | Implementation |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | -------------- |
+| T-001 | One envelope per event: `seq`, `sessionId`, `traceId`, `spanId`, `source`, `type`, `payload`                                                           | Accepted | Done           |
+| T-002 | `traceId` links a user action to every request, state change and component it caused                                                                   | Accepted | Done           |
+| T-003 | Snapshots carry components with `source: null` rather than a missing branch; `R008` reports them                                                       | Accepted | Done           |
+| T-004 | Non-serialisable state is sanitised (`Date`, `Map`, `Set`, cycles), never thrown                                                                       | Accepted | Done           |
+| T-005 | Signals return pass and fail; only failures carry evidence                                                                                             | Accepted | Done           |
+| T-006 | `ContextDocument` is an additive projection in protocol 0.1: no new event types, no version bump; cursors are opaque, session-scoped snapshot pointers | Accepted | Done           |
 
 ## Deferred
 

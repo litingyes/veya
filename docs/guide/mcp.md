@@ -1,6 +1,6 @@
 ---
 title: MCP for agents
-description: Connect an MCP client to the running app and use the nine Veya tools.
+description: Connect an MCP client to the running app and use the ten Veya tools.
 ---
 
 # MCP for agents
@@ -11,7 +11,7 @@ The running Veya app serves MCP over Streamable HTTP:
 http://127.0.0.1:7317/mcp
 ```
 
-The endpoint is stateless: every request creates a fresh MCP server over the same live hub. There is no authentication and the hub listens on localhost only.
+The endpoint is stateless: every request creates a fresh MCP server over the same live hub. There is no authentication and the hub listens on localhost only. Context cursors belong to the hub's evidence, not to an MCP session.
 
 ## Client configuration
 
@@ -37,19 +37,44 @@ Call `veya_sessions` first when you need to choose a session explicitly, for exa
 
 ## Tools
 
-| Tool              | Arguments                                           | Returns                                                                                                                                    |
-| ----------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `veya_sessions`   | none                                                | Session summaries: id, URL, route, mode, start time, event count, channels and replacement id.                                             |
-| `veya_inspect`    | `sessionId?`, `depth?`                              | The semantic snapshot: protocol version, session, URL and route, viewport, component tree, business state, diagnostics and channel status. |
-| `veya_state`      | `sessionId?`, `path?`                               | The whole state map, or one dotted path such as `dashboard.projectCount`.                                                                  |
-| `veya_events`     | `sessionId?`, `since?`, `type?`, `trace?`, `limit?` | Recorded events, newest last. Default limit is 200; maximum is 1000.                                                                       |
-| `veya_trace`      | `sessionId?`, `traceId`                             | Every event sharing the trace id, ordered by sequence.                                                                                     |
-| `veya_signals`    | `sessionId?`, `viewport?`                           | Evaluated R001–R008 signals. A viewport triggers a layout and accessibility probe before evaluation.                                       |
-| `veya_screenshot` | `sessionId?`, `fullPage?`                           | `{ artifactId, url }` for a PNG of the product window.                                                                                     |
-| `veya_perform`    | `sessionId?`, `target`, `expect?`, `timeoutMs?`     | An action result: `ok`, `action`, `traceId`, observed events, state changes, evidence and an error when the expectation was not met.       |
-| `veya_navigate`   | `sessionId?`, `url`                                 | An action result. The product window loads the URL.                                                                                        |
+| Tool              | Arguments                                           | Returns                                                                                                                                         |
+| ----------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `veya_sessions`   | none                                                | Session summaries: id, URL, route, mode, start time, event count, channels and replacement id.                                                  |
+| `veya_context`    | `sessionId?`, `since?`, `maxBytes?`                 | A budgeted baseline or diff: failing signals, components with sources, state, diagnostics, events, `omitted` and `next`.                        |
+| `veya_inspect`    | `sessionId?`, `depth?`                              | The full semantic snapshot: protocol version, session, URL and route, viewport, component tree, business state, diagnostics and channel status. |
+| `veya_state`      | `sessionId?`, `path?`                               | The whole state map, or one dotted path such as `dashboard.projectCount`.                                                                       |
+| `veya_events`     | `sessionId?`, `since?`, `type?`, `trace?`, `limit?` | Recorded events, newest last. Default limit is 200; maximum is 1000.                                                                            |
+| `veya_trace`      | `sessionId?`, `traceId`                             | Every event sharing the trace id, ordered by sequence.                                                                                          |
+| `veya_signals`    | `sessionId?`, `viewport?`                           | Evaluated R001–R008 signals. A viewport triggers a layout and accessibility probe before evaluation.                                            |
+| `veya_screenshot` | `sessionId?`, `fullPage?`                           | `{ artifactId, url }` for a PNG of the product window.                                                                                          |
+| `veya_perform`    | `sessionId?`, `target`, `expect?`, `timeoutMs?`     | An action result: `ok`, `action`, `traceId`, observed events, state changes, evidence and an error when the expectation was not met.            |
+| `veya_navigate`   | `sessionId?`, `url`                                 | An action result. The product window loads the URL.                                                                                             |
+
+### `veya_context`
+
+`veya_context` is the default read. Without `since` it returns a baseline; with the `cursor` from a previous response it returns only what changed. The document carries current failing signals, a flat source-linked component outline, business state, diagnostics, recent event summaries, `omitted` counts and `next` hints.
+
+```json
+{
+  "tool": "veya_context",
+  "arguments": { "maxBytes": 4096 }
+}
+```
+
+```json
+{
+  "tool": "veya_context",
+  "arguments": { "since": "ctx_7" }
+}
+```
+
+`budget.usedBytes` is the exact compact-JSON byte size; the default budget is 8192 bytes. The returned `cursor` is session-scoped and points at a snapshot in a bounded history (32 snapshots by default). An unknown or expired cursor returns a baseline with `baselineReason: "cursor_unavailable"`, not an error.
+
+`veya_context` never resizes or probes. It reuses the last probe; call `veya_signals` with a `viewport` for a fresh layout check. See [The context brief](/guide/context) for the full document and budget rules.
 
 ### `veya_inspect`
+
+The full snapshot. Prefer `veya_context` for the default brief; use this when you need the complete tree, bounds or props.
 
 `depth` limits the component tree. A depth of `1` returns only the root components without children. Omit it for the full tree.
 
@@ -197,6 +222,7 @@ The MCP endpoint is the agent interface. The same hub also exposes its evidence 
 | `/v1/sessions`                     | GET       | Session summaries.                                                                |
 | `/v1/sessions/:id`                 | GET       | Session, snapshot and replacement id.                                             |
 | `/v1/sessions/:id/events`          | GET       | Events; supports `since`, `type`, `trace` and `limit`.                            |
+| `/v1/sessions/:id/context`         | GET       | The context brief; supports `since` and `maxBytes`.                               |
 | `/v1/sessions/:id/traces/:traceId` | GET       | One trace, ordered by sequence.                                                   |
 | `/v1/sessions/:id/signals`         | GET, POST | Evaluate signals; POST accepts `{ "viewport": { "width": 390, "height": 844 } }`. |
 | `/v1/sessions/:id/commands`        | POST      | Run a command: `{ "command": { ... } }`.                                          |
@@ -224,6 +250,7 @@ A tool that needs a session and has none answers with a plain error: `No Veya se
 - The endpoint is local and unauthenticated. Do not expose it.
 - Screenshots and viewport probes need the Electron host. A standalone hub can still serve sessions, events, snapshots and signals.
 - The default session is the newest non-replaced session; pass `sessionId` when that is not what you want.
+- Context cursors are bounded to the last 32 snapshots per session; an older cursor returns a baseline.
 
 ## Next
 

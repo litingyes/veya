@@ -14,23 +14,23 @@ Veya 应用会打开两个窗口：
 
 ## 面板
 
-| 面板          | 显示内容                                                                                               |
-| ------------- | ------------------------------------------------------------------------------------------------------ |
-| Session       | 当前活跃 session 的路由、runtime 与 CDP 通道状态、viewport 和事件数。                                  |
-| Timeline      | 最近 12 个事件，新的在前，带事件类型和 trace id。                                                      |
-| Components    | 运行时上报的根组件列表，显示 `name` 或 `type` 以及 `source:line`。`no source` 表示构建没有标注该组件。 |
-| Agent context | route、通道状态、组件数、业务状态和 diagnostics 的紧凑 JSON。                                          |
-| Signals       | 只显示失败的信号，带严重级别、规则、摘要和修复提示。                                                   |
+| 面板          | 显示内容                                                                                                                                |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Session       | 当前活跃 session 的路由、runtime 与 CDP 通道状态、viewport 和事件数。                                                                   |
+| Timeline      | 最近 12 个事件，新的在前，带事件类型和 trace id。                                                                                       |
+| Components    | 运行时上报的根组件列表，显示 `name` 或 `type` 以及 `source:line`。`no source` 表示构建没有标注该组件。                                  |
+| Agent context | `veya_context` 返回的同一份 `ContextDocument`：cursor、UTF-8 预算、omitted 计数、失败信号、带源码的组件、状态、diagnostics 和最近事件。 |
+| Signals       | 来自该简报的当前失败信号，带严重级别、规则、摘要和修复提示。                                                                            |
 
-控制台每秒轮询一次 hub，选择最新的、没有被替换的 session。控制台比产品慢最多一秒是正常的。
+控制台每秒轮询一次 hub，选择最新的、没有被替换的 session。控制台比产品慢最多一秒是正常的。轮询简报不会消耗或使 Agent 的上下文 cursor 失效。
 
 ## 读一个 session
 
 1. **Session** 告诉你白盒通道是否开启、已有多少事件。v0.1 里没有运行时的页面不会创建 session，所以控制台没有内容可显示。
 2. **Timeline** 告诉你发生了什么。在产品里点击一个控件，看 `interaction.started` 到达，随后同一 trace 里出现请求或 `state.changed`。
 3. **Components** 告诉你页面如何描述自己。源码位置是构建标注出来的文件和行号。显示 `no source` 时，先按 [R008](/zh/guide/signals) 处理，不要猜。
-4. **Agent context** 就是 Agent 从 `veya_inspect` 得到的证据，裁剪到能放进面板的程度。可以在这里确认你期望的状态是否真的上报了。
-5. **Signals** 只显示失败项。面板显示没有确定性 finding，表示规则通过，不表示产品一定没问题。
+4. **Agent context** 就是 `veya_context` 返回的同一份文档，不是另一份摘要。可以在这里确认 Agent 实际会读到什么、用了多少字节、哪些内容被省略。
+5. **Signals** 来自这份简报。面板显示没有确定性 finding，表示规则通过，不表示产品一定没问题。需要新的 probe 时，带 viewport 调用 `veya_signals`。
 
 ## Session 与刷新
 

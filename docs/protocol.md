@@ -73,6 +73,39 @@ channel status (`{ runtime, cdp }`).
 Diagnostics carry the errors seen, a console error count, failed and slow requests, the
 pending request count, and the web performance entries the runtime measured.
 
+## Context document
+
+`veya_context` returns a `ContextDocument`, a projection over the session's snapshot history and event stream. It is not an event and adds no event types.
+
+A baseline (`baseline: true`) is returned without `since`; a diff (`baseline: false`) is returned with a cursor from a previous response. Both carry `signals` as current failing findings, not a delta.
+
+| Field                | Baseline | Diff | Meaning                                                                            |
+| -------------------- | -------- | ---- | ---------------------------------------------------------------------------------- |
+| `cursor`             | yes      | yes  | Cursor for the next call.                                                          |
+| `generatedAt`        | yes      | yes  | Compilation time.                                                                  |
+| `baselineReason`     | optional | no   | `cursor_unavailable` when the supplied cursor was not found.                       |
+| `since`              | no       | yes  | The cursor passed by the caller.                                                   |
+| `budget`             | yes      | yes  | `maxBytes`, exact UTF-8 `usedBytes` and `truncated`.                               |
+| `page`               | yes      | yes  | Snapshot time, URL, route, title, mode, viewport, channel and last probe viewport. |
+| `signals`            | yes      | yes  | Current failing signals with evidence.                                             |
+| `components`         | yes      | no   | Flat pre-order component outlines with `parentId` and `source`.                    |
+| `state`              | yes      | no   | Business state packed by top-level state id.                                       |
+| `diagnostics`        | yes      | no   | Counters, failed and slow requests, errors and performance.                        |
+| `events`             | yes      | no   | Recent event summaries.                                                            |
+| `changes.components` | no       | yes  | `added`, `removed` and `changed`.                                                  |
+| `changes.state`      | no       | yes  | `path`, `previous` and `current`.                                                  |
+| `changes.events`     | no       | yes  | Event summaries after `since`.                                                     |
+| `omitted`            | yes      | yes  | Omitted candidate counts by section.                                               |
+| `next`               | yes      | yes  | Tool calls that return the omitted material.                                       |
+
+A cursor is opaque and session-scoped. It points at a snapshot in a bounded history, 32 points by default. An unknown, expired or other-session cursor returns a baseline with `baselineReason: "cursor_unavailable"`; it is not an error.
+
+The budget is UTF-8 bytes of compact JSON. `usedBytes` is exact, `truncated` says whether anything was left out, and the brief is packed by priority: failing signals, problem components, state, diagnostics, navigation components, recent events and the remaining components.
+
+`components` omits `bounds`, `props` and `children`; `source: null` is preserved as a fact. `events` are summaries with `seq`, `t`, `type`, `traceId` and `summary`, not event payloads. The brief never probes: layout signals reuse the last probe, and `page.probe` reports its viewport when one exists.
+
+The document is additive in protocol 0.1. No event type and no `PROTOCOL_VERSION` changed.
+
 ## Signals
 
 A signal is a deterministic finding with evidence. `status` is `pass` or `fail`; `severity`

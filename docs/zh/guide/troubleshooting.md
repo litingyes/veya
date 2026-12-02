@@ -71,13 +71,20 @@ ELECTRON_MIRROR=https://registry.npmmirror.com/-/binary/electron/ pnpm install
 
 ## 没有 snapshot
 
-如果 `veya_inspect` 返回 `null`，session 存在，但 hub 还没有收到 snapshot。
+如果 `veya_inspect` 或 `veya_context` 返回 `null`，session 存在，但 hub 还没有收到 snapshot。
 
 常见原因：
 
 - 页面刚加载；等运行时 hello 和第一份 snapshot 到达后重试。
 - 运行时发出了格式错误的 snapshot；检查浏览器 console 和 hub 日志。
 - 运行时没有运行。没有插件时根本不会有 session。
+
+## 上下文简报退回 baseline 或被截断
+
+- `baseline: true` 且 `baselineReason: "cursor_unavailable"`，说明 cursor 早于最近 32 个快照、来自别的 session，或者 hub 重启过。这不是错误；用新的 `cursor` 继续。
+- `budget.truncated: true` 且 `omitted` 非零，说明简报在预算内装不下全部内容。提高 `maxBytes`（最大 65536），或者按 `next` 调 `veya_inspect`、`veya_events`、`veya_state` 或 `veya_signals`。
+- 简报只报告当前失败信号，不做 probe。需要新的布局和无障碍检查时，带 `viewport` 调用 `veya_signals`。
+- 读取简报不会创建历史点，所以控制台轮询不会让 Agent 的 cursor 失效。
 
 ## 组件没有 source
 

@@ -71,13 +71,20 @@ Check:
 
 ## No snapshot
 
-If `veya_inspect` returns `null`, the session exists but the hub has not received a snapshot yet.
+If `veya_inspect` or `veya_context` returns `null`, the session exists but the hub has not received a snapshot yet.
 
 Common causes:
 
 - The page has just loaded; retry after the runtime hello and the first snapshot.
 - The runtime sent a malformed snapshot; check the browser console and the hub logs.
 - The runtime is not running. Without the plugin there is no session at all.
+
+## The context brief is a baseline or truncated
+
+- `baseline: true` with `baselineReason: "cursor_unavailable"` means the cursor is older than the 32-snapshot history, came from another session, or the hub restarted. It is not an error; continue with the new `cursor`.
+- `budget.truncated: true` and non-zero `omitted` mean the brief fit its budget and left material out. Raise `maxBytes` (up to 65536) or follow `next`: `veya_inspect`, `veya_events`, `veya_state` or `veya_signals`.
+- The brief reports current failing signals without probing. Call `veya_signals` with a `viewport` when you need a fresh layout and accessibility check.
+- Reading the brief does not create a history point, so console polling does not invalidate an agent's cursor.
 
 ## Components have no source
 

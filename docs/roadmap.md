@@ -18,10 +18,10 @@
 
 ## M1 — Context compilation (in progress)
 
-- Incremental context diffs instead of full snapshots.
-- Budgeted context: what an agent gets by default, and how it asks for more.
-- Agent window with its own profile, separate from the human window.
-- `perform` expectations expressed as a small declarative step list.
+- [x] Incremental context diffs: `veya_context` baseline and diff documents.
+- [x] Budgeted context: 8 KiB default in UTF-8 bytes, explicit `omitted` and `next`.
+- [ ] Agent window with its own profile, separate from the human window.
+- [ ] `perform` expectations expressed as a small declarative step list.
 
 ## M2 — Judgement
 

@@ -31,7 +31,7 @@ Veya answers all three in one environment because the app hosts the browser, the
 | --------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Desktop app     | `apps/desktop`                                      | Hosts the product window, console, hub, MCP endpoint and the CDP connection.                                     |
 | Runtime SDK     | `@veya/runtime`, `@veya/react`, `@veya/vite-plugin` | Development-only sensors inside the page: components, state, interactions, network, errors and source locations. |
-| Agent interface | `@veya/mcp`                                         | Nine MCP tools over Streamable HTTP at `http://127.0.0.1:7317/mcp`.                                              |
+| Agent interface | `@veya/mcp`                                         | Ten MCP tools over Streamable HTTP at `http://127.0.0.1:7317/mcp`.                                               |
 | Quality         | `@veya/signals`                                     | Deterministic rules R001–R008 with evidence.                                                                     |
 
 The product window is a real Chromium window owned by the app. CDP reports what the page is; the runtime SDK reports what the page means. The hub joins both channels into one session.
@@ -48,6 +48,8 @@ click in the product
    hub evidence store (JSONL + artefacts)
         ↓
    signals R001–R008 (deterministic, evidence attached)
+        ↓
+   context compiler — budgeted brief, cursor for the next diff
         ↓
    MCP → the agent reads the chain and edits the source
 ```
@@ -66,7 +68,8 @@ A trace is every event sharing a `traceId`, ordered by sequence. It is the causa
 - Reports components with source locations, business state, interactions, network, errors and diagnostics.
 - Captures CDP evidence: screenshots, geometry, accessibility names and viewport probes.
 - Stores events and artefacts, and evaluates R001–R008.
-- Exposes nine MCP tools over HTTP.
+- Exposes ten MCP tools over HTTP.
+- Compiles a budgeted context brief with incremental diffs.
 - Renders a console with session, timeline, components, agent context and signals.
 
 ## What v0.1 does not do

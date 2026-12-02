@@ -26,7 +26,7 @@ features:
     link: /zh/guide/signals
     linkText: 了解规则
   - title: 面向 Agent 的 MCP
-    details: 在 127.0.0.1:7317/mcp 上通过 Streamable HTTP 提供九个工具。任何 MCP 客户端都能检查、追踪、评估并操作正在运行的应用。
+    details: 在 127.0.0.1:7317/mcp 上通过 Streamable HTTP 提供十个工具。任何 MCP 客户端都能读取带预算的简报、检查、追踪、评估并操作正在运行的应用。
     link: /zh/guide/mcp
     linkText: 连接 Agent
 ---

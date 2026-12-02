@@ -26,7 +26,7 @@ features:
     link: /guide/signals
     linkText: Read the rules
   - title: Agent-native MCP
-    details: Nine tools over Streamable HTTP at 127.0.0.1:7317/mcp. Any MCP client can inspect, trace, evaluate and act on the running app.
+    details: Ten tools over Streamable HTTP at 127.0.0.1:7317/mcp. Any MCP client can read a budgeted brief, inspect, trace, evaluate and act on the running app.
     link: /guide/mcp
     linkText: Connect an agent
 ---

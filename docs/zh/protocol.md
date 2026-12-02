@@ -67,6 +67,39 @@ Veya 的每个参与者都说这套协议：接入版应用通过它上报，hub
 
 Diagnostics 包含观察到的错误、console 错误数、失败和慢请求、待处理请求数，以及运行时测量的 Web 性能条目。
 
+## 上下文文档
+
+`veya_context` 返回一个 `ContextDocument`，它是 session 快照历史和事件流的投影。它不是事件，也没有新增事件类型。
+
+不带 `since` 时返回 baseline（`baseline: true`）；带上一次响应里的 cursor 时返回 diff（`baseline: false`）。两种文档里的 `signals` 都是当前失败项，不是 delta。
+
+| 字段                 | baseline | diff | 含义                                                                                |
+| -------------------- | -------- | ---- | ----------------------------------------------------------------------------------- |
+| `cursor`             | 有       | 有   | 下一次调用要传回的 cursor。                                                         |
+| `generatedAt`        | 有       | 有   | 编译时间。                                                                          |
+| `baselineReason`     | 可选     | 无   | 传入 cursor 找不到时为 `cursor_unavailable`。                                       |
+| `since`              | 无       | 有   | 调用方传入的 cursor。                                                               |
+| `budget`             | 有       | 有   | `maxBytes`、精确的 UTF-8 `usedBytes` 和 `truncated`。                               |
+| `page`               | 有       | 有   | snapshot 时间、URL、route、标题、mode、viewport、通道和最后一次 probe 的 viewport。 |
+| `signals`            | 有       | 有   | 当前失败信号及其证据。                                                              |
+| `components`         | 有       | 无   | 扁平、前序的组件轮廓，带 `parentId` 和 `source`。                                   |
+| `state`              | 有       | 无   | 业务状态，以顶层 state id 为粒度打包。                                              |
+| `diagnostics`        | 有       | 无   | 计数器、失败与慢请求、错误和性能数据。                                              |
+| `events`             | 有       | 无   | 最近事件摘要。                                                                      |
+| `changes.components` | 无       | 有   | `added`、`removed` 和 `changed`。                                                   |
+| `changes.state`      | 无       | 有   | `path`、`previous` 和 `current`。                                                   |
+| `changes.events`     | 无       | 有   | `since` 之后的事件摘要。                                                            |
+| `omitted`            | 有       | 有   | 各 section 被省略的候选数量。                                                       |
+| `next`               | 有       | 有   | 能取回被省略内容的工具调用。                                                        |
+
+cursor 是不透明的、session 作用域的。它指向有界历史中的一个快照，默认 32 个点。未知、过期或来自别的 session 的 cursor 会返回 baseline 和 `baselineReason: "cursor_unavailable"`，不是错误。
+
+预算单位是 compact JSON 的 UTF-8 字节。`usedBytes` 是精确值，`truncated` 表示是否有内容被省略。打包优先级是：失败信号、有问题组件、状态、diagnostics、导航组件、最近事件、其余组件。
+
+`components` 省略 `bounds`、`props` 和 `children`；`source: null` 作为事实保留。`events` 是带 `seq`、`t`、`type`、`traceId` 和 `summary` 的摘要，不是事件 payload。简报从不 probe：布局信号复用上一次 probe 的结果，`page.probe` 在有 probe 时报告其 viewport。
+
+该文档是协议 0.1 的加法。没有新增事件类型，也没有改变 `PROTOCOL_VERSION`。
+
 ## 信号
 
 信号是带证据的确定性 finding。`status` 是 `pass` 或 `fail`；`severity` 是 `critical`、`high`、`medium` 或 `low`；`evidence` 指向证明它的 trace、组件、源码文件、请求或产物。

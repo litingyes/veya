@@ -70,6 +70,8 @@ curl -s -X POST http://127.0.0.1:7317/v1/sessions/<sessionId>/signals \
 
 The host resizes the product window, waits two animation frames, probes `scrollWidth` and accessible names, captures a screenshot if the page overflows, and evaluates the rules. Without a viewport, the last probe for the session is reused if one exists.
 
+`veya_context` reports the current failing signals without probing. It reuses the same last probe, if any; see [The context brief](/guide/context). Use `veya_signals` with a viewport when you need a fresh layout and accessibility check.
+
 ## The demo's planted defects
 
 `pnpm dev:demo` serves a dashboard with deliberate problems. A useful first evaluation is:

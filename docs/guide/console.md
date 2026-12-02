@@ -22,15 +22,15 @@ The console is for a human watching the loop. It is not a control surface: actio
 | Agent context | A compact JSON view of route, channel status, component count, business state and diagnostics.                                                     |
 | Signals       | Failing signals only, with severity, rule, summary and fix hint.                                                                                   |
 
-The console polls the hub once per second. It picks the newest session that has not been replaced. It is normal for the console to lag the product by up to a second.
+The console polls the hub once per second. It picks the newest session that has not been replaced. It is normal for the console to lag the product by up to a second. Polling the brief does not consume or invalidate an agent's context cursor.
 
 ## Reading a session
 
 1. **Session** tells you whether the white-box channel is on and how many events exist. In v0.1 a page without the runtime does not create a session, so the console has nothing to show for it.
 2. **Timeline** tells you what happened. Click a control in the product and watch `interaction.started` arrive, followed by requests or `state.changed` in the same trace.
 3. **Components** tells you what the page says it is. The source location is the file and line the build annotated. If it says `no source`, start with [R008](/guide/signals) rather than guessing.
-4. **Agent context** is the same evidence an agent gets from `veya_inspect`, trimmed to what fits in a panel. It is a good place to confirm that the state you expected is actually reported.
-5. **Signals** shows only failures. A panel that says no deterministic finding is a pass, not a guarantee that the product is good.
+4. **Agent context** is the same document `veya_context` returns, not a separate summary. It is the best place to confirm what the agent will read, how many bytes it used and what was left out.
+5. **Signals** comes from that brief. A panel that says no deterministic finding is a pass, not a guarantee that the product is good. Call `veya_signals` with a viewport for a fresh probe.
 
 ## Sessions and reloads
 

@@ -23,11 +23,13 @@ Positioning:
 1. **Desktop app** — the environment: product window, console, hub, MCP endpoint.
 2. **Runtime SDK** — `@veya/runtime`, `@veya/react`, `@veya/vite-plugin`, development only.
 3. **Agent interface** — `@veya/mcp` over Streamable HTTP, and the same tools over stdio.
-4. **Quality** — `@veya/signals`, deterministic rules with evidence.
+4. **Agent context** — `@veya/context`, the budgeted brief and incremental diff an agent reads by default.
+5. **Quality** — `@veya/signals`, deterministic rules with evidence.
 
 ## Goals
 
 - An agent can explain one user action from click to final state, with source locations.
+- An agent gets a small, source-linked brief by default and only what changed on the next read.
 - A defect is reported with proof: trace, component, request, source file, artefact.
 - A performed action is verified by product behaviour, not by the fact that a click landed.
 - The same evidence serves the human console and the agent interface.

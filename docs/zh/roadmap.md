@@ -18,10 +18,10 @@
 
 ## M1 —— 上下文编译（进行中）
 
-- 用增量上下文 diff 替代完整 snapshot。
-- 有预算的上下文：Agent 默认拿到什么，以及如何请求更多。
-- 带独立 profile 的 Agent 窗口，与人类窗口分开。
-- `perform` 的期望表达为小型声明式步骤列表。
+- [x] 增量上下文 diff：`veya_context` 的 baseline 与 diff 两种文档。
+- [x] 有预算的上下文：默认 8 KiB、UTF-8 字节、显式 `omitted` 与 `next`。
+- [ ] 带独立 profile 的 Agent 窗口，与人类窗口分开。
+- [ ] `perform` 的期望表达为小型声明式步骤列表。
 
 ## M2 —— 判断
 

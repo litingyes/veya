@@ -6,7 +6,7 @@ Repository guidance for humans and coding agents working on Veya.
 
 An agent development environment. One Electron app hosts the hub, the MCP endpoint and the
 browser runtime; packages are the protocol, the in-app sensors, the CDP client, the signal
-rules and the agent interface.
+rules, the context compiler and the agent interface.
 
 ## Commands
 
@@ -62,6 +62,7 @@ not optional: the pre-commit hook runs `vp staged`.
 | `@veya/cdp`         | CDP client over a target           | import Electron                        |
 | `@veya/hub`         | sessions, evidence, commands, HTTP | import Electron or MCP tools           |
 | `@veya/signals`     | deterministic rules                | perform IO                             |
+| `@veya/context`     | context compilation, budget, diffs | perform IO                             |
 | `@veya/mcp`         | tool definitions and transports    | own session state                      |
 | `apps/desktop`      | Electron assembly                  | contain product rules                  |
 

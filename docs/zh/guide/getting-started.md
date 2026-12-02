@@ -80,7 +80,16 @@ veya:ready {"hub":"http://127.0.0.1:7317","mcp":"http://127.0.0.1:7317/mcp"}
 }
 ```
 
-检查当前产品：
+读取带预算的简报：
+
+```json
+{
+  "tool": "veya_context",
+  "arguments": {}
+}
+```
+
+把返回的 `cursor` 作为下一次调用的 `since`，就只拿变化。需要完整树时，再取 snapshot：
 
 ```json
 {

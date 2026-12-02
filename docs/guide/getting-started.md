@@ -80,7 +80,16 @@ Ask for sessions:
 }
 ```
 
-Inspect the current product:
+Read the budgeted brief:
+
+```json
+{
+  "tool": "veya_context",
+  "arguments": {}
+}
+```
+
+Pass the returned `cursor` as `since` on the next call to get only what changed. When you need the full tree, ask for the snapshot:
 
 ```json
 {

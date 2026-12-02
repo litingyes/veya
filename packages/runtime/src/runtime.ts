@@ -3,13 +3,20 @@ import { createBus, type EmitInput } from "./bus/bus.ts";
 import { createDiagnostics } from "./diagnostics/diagnostics.ts";
 import { createRegistry, type NodeMeta } from "./dom/registry.ts";
 import { observeErrors } from "./errors/errors.ts";
-import { createIds } from "./ids.ts";
+import { createIds, createSessionId } from "./ids.ts";
 import { observeNetwork } from "./network/network.ts";
 import { type RuntimeOptions } from "./options.ts";
 import { buildSnapshot } from "./snapshot/snapshot.ts";
 import { createState } from "./state/state.ts";
 import { createTracer } from "./trace/trace.ts";
 import { createTransport } from "./transport/transport.ts";
+
+function windowMode(scope: Window) {
+  const kind = (scope as Window & { veyaWindow?: { kind?: unknown } })
+    .veyaWindow?.kind;
+
+  return kind === "agent" || kind === "managed" ? kind : "human";
+}
 
 function ownerOf(event: Event) {
   const element =
@@ -31,7 +38,7 @@ function kindOf(event: Event) {
 export function createRuntime(options: RuntimeOptions = {}) {
   const scope = options.window ?? window;
   const now = options.now ?? (() => Date.now());
-  const sessionId = options.sessionId ?? createIds("ses")();
+  const sessionId = options.sessionId ?? createSessionId();
 
   const tracer = createTracer({
     nextId: createIds("trc"),
@@ -199,7 +206,7 @@ export function createRuntime(options: RuntimeOptions = {}) {
           url: scope.location.href,
           route: scope.location.pathname,
           title: scope.document.title || undefined,
-          mode: "human",
+          mode: options.mode ?? windowMode(scope),
           channel: { status: { runtime: true, cdp: false } },
           viewport: viewport(),
           startedAt: now(),

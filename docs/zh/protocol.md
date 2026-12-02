@@ -23,6 +23,25 @@ Veya 的每个参与者都说这套协议：接入版应用通过它上报，hub
 
 一条 trace 就是所有共享同一个 `traceId` 的 envelope，按 `seq` 排序。Agent 问“产品为什么这样做”时，读的就是这条因果链。
 
+## Session
+
+一个 session 就是一个接入过的页面。
+
+| 字段        | 含义                            |
+| ----------- | ------------------------------- |
+| `id`        | session 身份。                  |
+| `url`       | hello 时的页面 URL。            |
+| `route`     | hello 时的页面 route。          |
+| `title`     | 页面标题，已知时提供。          |
+| `mode`      | `human`、`agent` 或 `managed`。 |
+| `channel`   | runtime 与 CDP 状态。           |
+| `viewport`  | hello 时的页面 viewport。       |
+| `startedAt` | epoch 毫秒。                    |
+
+桌面应用会打开一个人类产品窗口，以及一个使用独立持久 profile 的 Agent 产品窗口。preload 报告窗口类型，runtime 把它写进 `session.mode`。
+
+每次页面加载都会创建一个 session。同一 `url` 且同一 `mode` 出现更新的 session 时，hub 会把旧 session 标记为 `replacedBy`，并把 `session.replaced` 事件写入新 session。同一 URL 的人类 session 和 Agent session 可以共存，不会互相替换。
+
 ## 事件类型
 
 | 类型                        | 来源               | Payload                                                        |

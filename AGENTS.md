@@ -4,9 +4,10 @@ Repository guidance for humans and coding agents working on Veya.
 
 ## What this repo is
 
-An agent development environment. One Electron app hosts the hub, the MCP endpoint and the
-browser runtime; packages are the protocol, the in-app sensors, the CDP client, the signal
-rules, the context compiler and the agent interface.
+An agent development environment. One Electron app hosts the hub, the MCP endpoint and two
+product windows (human and agent, with separate profiles); packages are the protocol, the
+in-app sensors, the CDP client, the signal rules, the context compiler and the agent
+interface.
 
 ## Commands
 
@@ -16,7 +17,7 @@ pnpm check                # vp check, unit + docs tests, then the docs build
 pnpm test                 # package tests plus the docs i18n check
 pnpm test:e2e             # real Electron, demo dev server, 73xx hub; ~15s
 pnpm typecheck            # vp check --no-fmt --no-lint
-pnpm dev                  # the environment: hub, MCP, product and console windows
+pnpm dev                  # hub, MCP, human and agent windows, console
 pnpm dev:demo             # the instrumented dashboard on 127.0.0.1:5173 (any order)
 pnpm docs:dev             # the public docs on 127.0.0.1:5175
 pnpm docs:build           # static docs in docs/.vitepress/dist

@@ -25,6 +25,25 @@ Every event is one envelope.
 A trace is every envelope sharing a `traceId`, ordered by `seq`. That is the causal chain an
 agent reads when it asks why the product did something.
 
+## Sessions
+
+A session is one instrumented page.
+
+| Field       | Meaning                        |
+| ----------- | ------------------------------ |
+| `id`        | Session identity.              |
+| `url`       | Page URL at hello.             |
+| `route`     | Page route at hello.           |
+| `title`     | Page title, when known.        |
+| `mode`      | `human`, `agent` or `managed`. |
+| `channel`   | Runtime and CDP status.        |
+| `viewport`  | Page viewport at hello.        |
+| `startedAt` | Epoch milliseconds.            |
+
+The desktop app opens a human product window and an agent product window with its own persistent profile. The preload reports the window kind; the runtime writes it into `session.mode`.
+
+A page load creates a session. A newer session for the same `url` and `mode` replaces the previous one: the hub marks the old session `replacedBy` and emits `session.replaced` into the new one. Human and agent sessions for the same URL coexist and do not replace each other.
+
 ## Event types
 
 | Type                        | Source             | Payload                                                       |

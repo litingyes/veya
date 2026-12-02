@@ -33,6 +33,8 @@ description: 读取一份紧凑、带预算、带源码位置的运行界面简�
 
 baseline 的 `baseline` 是 `true`，带 `components`、`state`、`diagnostics` 和 `events`。diff 的 `baseline` 是 `false`，带 `since`，以及 `changes.components`、`changes.state` 和 `changes.events`。
 
+不传 `sessionId` 时，`veya_context` 读取最新的 Agent session；读取人类窗口时传人类 session 的 id。`page.mode` 会报告文档来自哪个窗口。
+
 ## 文档里有什么
 
 | 字段                 | baseline | diff    | 含义                                                                                        |
@@ -254,7 +256,7 @@ cursor 是不透明的、session 作用域的。它指向 hub 有界快照历史
 
 简报在 baseline 和 diff 两种模式下都报告当前失败信号，但不对信号做 diff。要比较两个时刻，比较两份简报，或者调用 `veya_signals`。
 
-`veya_context` 从不调整产品窗口大小，也不做 probe。布局规则（R005、R006）使用 session 中最后一次 probe 的结果；`page.probe` 告诉你那是哪个 viewport。需要新的布局和无障碍检查时，带 `viewport` 调用 `veya_signals`。
+`veya_context` 从不调整拥有该 session 的窗口大小，也不做 probe。布局规则（R005、R006）使用 session 中最后一次 probe 的结果；`page.probe` 告诉你那是哪个 viewport。需要新的布局和无障碍检查时，带 `viewport` 调用 `veya_signals`。
 
 ## 组件与事件
 

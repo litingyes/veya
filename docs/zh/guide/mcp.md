@@ -31,9 +31,9 @@ http://127.0.0.1:7317/mcp
 
 ## Session 选择
 
-每个读取 session 的工具都接受可选的 `sessionId`。不传时，工具使用最新的、没有被替换的 session。通常就是产品窗口当前打开的页面。
+每个读取 session 的工具都接受可选的 `sessionId`。不传时，工具使用最新的 Agent session；如果没有 Agent session，再用最新的 session。人类窗口也是一个 session，传它的 id 就能读取或操作它。
 
-需要明确选择 session 时，先调用 `veya_sessions`，例如比较刷新前后的页面。
+需要明确选择 session 时，先调用 `veya_sessions`。每个 session 都会报告 `mode`：`human` 是默认窗口，`agent` 是拥有独立 profile 的窗口。
 
 ## 工具
 
@@ -46,9 +46,9 @@ http://127.0.0.1:7317/mcp
 | `veya_events`     | `sessionId?`、`since?`、`type?`、`trace?`、`limit?` | 已记录事件，新的在后。默认 limit 200，最大 1000。                                                        |
 | `veya_trace`      | `sessionId?`、`traceId`                             | 共享该 trace id 的全部事件，按 sequence 排序。                                                           |
 | `veya_signals`    | `sessionId?`、`viewport?`                           | 评估后的 R001–R008 信号。传 viewport 会先做布局和无障碍探测。                                            |
-| `veya_screenshot` | `sessionId?`、`fullPage?`                           | 产品窗口 PNG 的 `{ artifactId, url }`。                                                                  |
+| `veya_screenshot` | `sessionId?`、`fullPage?`                           | 拥有该 session 的窗口 PNG 的 `{ artifactId, url }`。                                                     |
 | `veya_perform`    | `sessionId?`、`target`、`expect?`、`timeoutMs?`     | action result：`ok`、`action`、`traceId`、观察到的事件、状态变化、证据，以及未满足期望时的错误。         |
-| `veya_navigate`   | `sessionId?`、`url`                                 | action result。产品窗口加载该 URL。                                                                      |
+| `veya_navigate`   | `sessionId?`、`url`                                 | action result。拥有该 session 的窗口加载 URL；默认是 Agent 窗口。                                        |
 
 ### `veya_context`
 
@@ -107,7 +107,7 @@ snapshot 是页面对自己的描述，不是 DOM dump。`source: null` 是事�
 
 ### `veya_signals`
 
-不传 `viewport` 时，规则评估已经采集的证据。传 viewport 时，Electron host 会调整产品窗口尺寸，探测横向溢出和无障碍名称，页面横向滚动时截图，然后再评估规则。
+不传 `viewport` 时，规则评估已经采集的证据。传 viewport 时，Electron host 会调整拥有该 session 的窗口（默认 Agent 窗口）尺寸，探测横向溢出和无障碍名称，页面横向滚动时截图，然后再评估规则。
 
 ```json
 {
@@ -197,7 +197,7 @@ snapshot 是页面对自己的描述，不是 DOM dump。`source: null` 是事�
 
 默认超时 5 秒，schema 最大值 60 秒。
 
-`target` 可以是 `project.create` 这样的语义 id，也可以是 `[data-veya-id="project.create"]` 这样的 CSS 选择器。运行时先点语义元素；Electron host 再回退到 CDP 点击。
+`target` 可以是 `project.create` 这样的语义 id，也可以是 `[data-veya-id="project.create"]` 这样的 CSS 选择器。运行时先在拥有该 session 的窗口里点语义元素；Electron host 再回退到 CDP 点击。
 
 ### `veya_navigate`
 
@@ -210,7 +210,7 @@ snapshot 是页面对自己的描述，不是 DOM dump。`source: null` 是事�
 }
 ```
 
-这会让产品窗口加载 URL，并创建一个新 session。
+这会让拥有该 session 的窗口加载 URL，并创建一个新 session。不传 `sessionId` 时是 Agent 窗口；人类窗口保持原页面。
 
 ## HTTP 表面
 
@@ -234,12 +234,12 @@ Command 和协议里的形状一致：`navigate`、`click`、`resize`、`screens
 
 ## 错误
 
-| 错误码                | 含义                                                                         |
-| --------------------- | ---------------------------------------------------------------------------- |
-| `expectation_timeout` | 点击发生了，但预期的事件或状态一直没出现。`missing` 列出没看到的内容。       |
-| `action_unavailable`  | 找不到目标，或无法点击。                                                     |
-| `target_required`     | command 需要 target。                                                        |
-| `host_unavailable`    | 操作需要 Electron 产品窗口（例如 navigate 或 screenshot），但当前 hub 没有。 |
+| 错误码                | 含义                                                                                |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| `expectation_timeout` | 点击发生了，但预期的事件或状态一直没出现。`missing` 列出没看到的内容。              |
+| `action_unavailable`  | 找不到目标，或无法点击。                                                            |
+| `target_required`     | command 需要 target。                                                               |
+| `host_unavailable`    | 操作需要一个拥有该 session 的窗口（例如 navigate 或 screenshot），但当前 hub 没有。 |
 
 需要 session 但一个都没有时，工具会返回普通错误：`No Veya session is connected. Open the app window first.`
 
@@ -248,7 +248,7 @@ Command 和协议里的形状一致：`navigate`、`click`、`resize`、`screens
 - 这个 checkout 里 MCP 只有 HTTP。`@veya/mcp` 为嵌入者导出 `serveMcpStdio`，但 v0.1 没有 shipped CLI 包装。
 - 端点在本机且无鉴权。不要暴露它。
 - 截图和 viewport 探测需要 Electron host。独立 hub 仍然可以提供 session、事件、snapshot 和信号。
-- 默认 session 是最新的、未被替换的 session；不想要它时显式传 `sessionId`。
+- 默认 session 是最新的 Agent session，否则是最新的 session；要操作人类窗口时传 `sessionId`。
 
 ## 下一步
 

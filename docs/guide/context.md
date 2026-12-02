@@ -33,6 +33,8 @@ Without `since`, `veya_context` returns a **baseline**: the current brief. With 
 
 A baseline has `baseline: true` and `components`, `state`, `diagnostics` and `events`. A diff has `baseline: false`, `since`, and `changes.components`, `changes.state` and `changes.events`.
 
+Without a `sessionId`, `veya_context` reads the newest agent session; pass the human session id to read the human window. `page.mode` reports which one the document came from.
+
 ## What the document contains
 
 | Field                | Baseline | Diff    | Meaning                                                                                                       |
@@ -254,7 +256,7 @@ A cursor is opaque and session-scoped. It points at a snapshot in the hub's boun
 
 The brief reports current failing signals, in both baseline and diff mode. It does not diff signals. To compare two moments, compare two briefs or call `veya_signals`.
 
-`veya_context` never resizes the product window and never probes. Layout rules (R005, R006) use the last probe in the session; `page.probe` tells you which viewport that was. Call `veya_signals` with a `viewport` when you need a fresh layout and accessibility check.
+`veya_context` never resizes the window that owns the session and never probes. Layout rules (R005, R006) use the last probe in the session; `page.probe` tells you which viewport that was. Call `veya_signals` with a `viewport` when you need a fresh layout and accessibility check.
 
 ## Components and events
 

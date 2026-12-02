@@ -29,12 +29,12 @@ Veya answers all three in one environment because the app hosts the browser, the
 
 | Surface         | Package or app                                      | What it does                                                                                                     |
 | --------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Desktop app     | `apps/desktop`                                      | Hosts the product window, console, hub, MCP endpoint and the CDP connection.                                     |
+| Desktop app     | `apps/desktop`                                      | Hosts the human and agent product windows, console, hub, MCP endpoint and CDP connections.                       |
 | Runtime SDK     | `@veya/runtime`, `@veya/react`, `@veya/vite-plugin` | Development-only sensors inside the page: components, state, interactions, network, errors and source locations. |
 | Agent interface | `@veya/mcp`                                         | Ten MCP tools over Streamable HTTP at `http://127.0.0.1:7317/mcp`.                                               |
 | Quality         | `@veya/signals`                                     | Deterministic rules R001–R008 with evidence.                                                                     |
 
-The product window is a real Chromium window owned by the app. CDP reports what the page is; the runtime SDK reports what the page means. The hub joins both channels into one session.
+The product windows are real Chromium windows owned by the app. The human window uses the default profile; the agent window uses its own persistent profile. CDP reports what each page is; the runtime SDK reports what it means. The hub joins both channels into one session per window.
 
 ## The loop
 
@@ -64,7 +64,8 @@ A trace is every event sharing a `traceId`, ordered by sequence. It is the causa
 
 ## What v0.1 does
 
-- Registers an instrumented Vite + React app as a session.
+- Opens a human product window and an agent product window with separate persistent profiles.
+- Registers each instrumented Vite + React page as a session tagged `human` or `agent`.
 - Reports components with source locations, business state, interactions, network, errors and diagnostics.
 - Captures CDP evidence: screenshots, geometry, accessibility names and viewport probes.
 - Stores events and artefacts, and evaluates R001–R008.
@@ -75,7 +76,7 @@ A trace is every event sharing a `traceId`, ordered by sequence. It is the causa
 ## What v0.1 does not do
 
 - It is not a Chromium fork and does not drive your everyday browser profile.
-- Only Vite + React apps with the plugin create a session in v0.1. A page without the runtime can load in the product window, but it has no component tree, state, events or source mapping to inspect.
+- Only Vite + React apps with the plugin create a session in v0.1. A page without the runtime can load in either product window, but it has no component tree, state, events or source mapping to inspect.
 - There is no LLM visual or UX judge. Signals are deterministic; judgement is a later, separate layer.
 - There is no scenario DSL, fault injection or state-space exploration yet.
 - There is no packaged, signed desktop build and no published npm package.

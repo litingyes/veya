@@ -61,13 +61,24 @@ Symptoms:
 
 Check:
 
-1. The product window is open and loaded. The default target is `http://127.0.0.1:5173`.
+1. The human and agent product windows are open and loaded. The defaults are `VEYA_TARGET` and `VEYA_AGENT_TARGET` (`http://127.0.0.1:5173` unless changed).
 2. `pnpm dev:demo` is running if you are using the demo.
 3. The page is instrumented with `@veya/vite-plugin`, and the plugin is active in serve mode.
 4. The page is Vite + React. A page without the runtime does not create a session in v0.1.
 5. The runtime can reach `ws://127.0.0.1:7317/v1/runtime`. A custom hub port requires updating `hubUrl`.
 
-`pnpm dev` retries the product URL every second, so it is fine to start it before the demo.
+`pnpm dev` retries both product URLs every second, so it is fine to start it before the demo. `veya_sessions` should show one `mode: human` and one `mode: agent` session.
+
+## The agent window is missing
+
+If `veya_sessions` has no `mode: agent` session, or the agent window stays blank:
+
+- `VEYA_AGENT_TARGET` must point at an instrumented page; it defaults to `VEYA_TARGET`.
+- The agent window uses the `persist:veya-agent` partition under `.cache/electron-user-data/Partitions`. Clear that directory if a stale profile is stuck.
+- The Veya preload must expose the window kind. A custom Electron shell without `apps/desktop/electron/preload.ts` reports every window as `human`, so the two sessions replace each other.
+- Both windows need the runtime; a page without the plugin creates no session in either window.
+
+Without a `sessionId`, MCP tools target the newest agent session. If a tool acts on the wrong page, pass the session id from `veya_sessions`.
 
 ## No snapshot
 
@@ -114,7 +125,7 @@ Read `error.code` and `error.missing`:
 - `expectation_timeout` — the click happened, but the expected event or state never appeared. Check the expectation and the product flow. The full trace is still available through `veya_trace`.
 - `action_unavailable` — the target was not found or could not be clicked. Check the semantic id or selector.
 - `target_required` — the command was sent without a target.
-- `host_unavailable` — the operation needs the Electron product window and this hub has none.
+- `host_unavailable` — the operation needs a window to own the session and this hub has none.
 
 A successful click is not a successful behaviour. If the expected state is wrong, fix the expectation before assuming the product is broken.
 
@@ -131,15 +142,15 @@ Run the rules with a viewport and interact with the product first.
 
 ## Screenshots and probes fail
 
-Screenshots, input dispatch, geometry and viewport probes use Chrome DevTools Protocol over `webContents.debugger`. Opening DevTools on the product window can take the debugger session away from the app.
+Screenshots, input dispatch, geometry and viewport probes use Chrome DevTools Protocol over `webContents.debugger`. Opening DevTools on a product window can take that window's debugger session away from the app. Screenshots and probes use the window that owns the session.
 
 Close DevTools and retry. The client reattaches on the next command. v0.1 does not emit a `cdp.detached` timeline event, so a failed probe is the signal to retry rather than an entry to search for.
 
-A standalone hub has no product window and cannot capture screenshots or run viewport probes.
+A standalone hub has no product windows and cannot capture screenshots or run viewport probes.
 
 ## The console shows an old session
 
-Every page load creates a session. When a newer session arrives for the same URL, the hub marks the old one `replacedBy` the new one. The console follows the newest non-replaced session.
+Every page load creates a session. When a newer session arrives for the same URL and mode, the hub marks the old one `replacedBy` the new one. Human and agent sessions coexist; the console follows the selected session, defaulting to the human one.
 
 If you need the old evidence, query it by session id before reloading. The JSONL store under `.veya/` keeps what was written, but the in-memory registry starts empty when the app restarts.
 
@@ -155,7 +166,7 @@ The hub writes under `.veya/` by default. To start clean:
 2. Remove `.veya/` if you no longer need the evidence.
 3. Start the app again.
 
-Sessions are held in memory by the running hub; restarting the app clears them even if the JSONL files remain.
+Sessions are held in memory by the running hub; restarting the app clears them even if the JSONL files remain. The agent window's profile lives under `.cache/electron-user-data/Partitions`; remove that directory separately if you want a clean agent profile.
 
 ## Documentation site
 

@@ -24,7 +24,7 @@ pnpm install
 
 ## 启动 demo 和环境
 
-使用两个终端。顺序不重要：产品窗口每秒重试一次，直到待开发应用开始监听。
+使用两个终端。顺序不重要：两个产品窗口每秒各重试一次，直到待开发应用开始监听。
 
 ```bash
 # 终端 1 —— 待开发应用
@@ -44,12 +44,13 @@ pnpm dev
 veya:ready {"hub":"http://127.0.0.1:7317","mcp":"http://127.0.0.1:7317/mcp"}
 ```
 
-会打开两个窗口：
+会打开三个窗口：
 
-- **产品窗口**：待开发页面，默认加载 `http://127.0.0.1:5173`。
-- **Veya 控制台**：session、时间线、组件、Agent 上下文和信号。
+- **人类产品窗口**：待开发页面，使用默认 profile，默认加载 `http://127.0.0.1:5173`。
+- **Agent 产品窗口**：同一页面，使用独立的持久 profile（`persist:veya-agent`）。Agent 操作默认落在这里。
+- **Veya 控制台**：session、时间线、组件、Agent 上下文和信号，带 session 选择器。
 
-产品窗口会一直重试，直到 demo 启动；Veya 终端会定期打印一次 `veya:load-waiting`。如果重试一直不停止，先启动 `pnpm dev:demo`。
+两个产品窗口都会一直重试，直到 demo 启动；Veya 终端会定期打印一次 `veya:load-waiting`。如果重试一直不停止，先启动 `pnpm dev:demo`。
 
 ## 连接 MCP 客户端
 
@@ -144,14 +145,15 @@ veya:ready {"hub":"http://127.0.0.1:7317","mcp":"http://127.0.0.1:7317/mcp"}
 
 桌面应用在启动时读取这些变量。默认值适合本地开发。
 
-| 变量                    | 默认值                  | 含义                                             |
-| ----------------------- | ----------------------- | ------------------------------------------------ |
-| `VEYA_HUB_PORT`         | `7317`                  | hub 和 MCP 端口。修改后同步更新 MCP 客户端 URL。 |
-| `VEYA_TARGET`           | `http://127.0.0.1:5173` | 产品窗口加载的 URL。                             |
-| `VEYA_HEADLESS`         | 未设置                  | 设为 `1` 时隐藏两个窗口并禁用 GPU 加速。         |
-| `VEYA_WAIT_FOR_SESSION` | 未设置                  | 设为 `1` 时等待运行时 session 后再打开控制台。   |
-| `VEYA_READY_FILE`       | 未设置                  | 把 `veya:ready` 行追加到该文件。                 |
-| `VEYA_RENDERER_URL`     | 未设置                  | 从 URL 加载控制台，而不是构建产物。              |
+| 变量                    | 默认值                  | 含义                                                |
+| ----------------------- | ----------------------- | --------------------------------------------------- |
+| `VEYA_HUB_PORT`         | `7317`                  | hub 和 MCP 端口。修改后同步更新 MCP 客户端 URL。    |
+| `VEYA_TARGET`           | `http://127.0.0.1:5173` | 人类产品窗口加载的 URL。                            |
+| `VEYA_AGENT_TARGET`     | `VEYA_TARGET`           | Agent 产品窗口加载的 URL。                          |
+| `VEYA_HEADLESS`         | 未设置                  | 设为 `1` 时隐藏所有窗口并禁用 GPU 加速。            |
+| `VEYA_WAIT_FOR_SESSION` | 未设置                  | 设为 `1` 时等待人类和 Agent 两个 session 后 ready。 |
+| `VEYA_READY_FILE`       | 未设置                  | 把 `veya:ready` 行追加到该文件。                    |
+| `VEYA_RENDERER_URL`     | 未设置                  | 从 URL 加载控制台，而不是构建产物。                 |
 
 ## 验证 checkout
 

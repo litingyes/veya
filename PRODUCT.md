@@ -20,7 +20,7 @@ Positioning:
 
 ## Surfaces
 
-1. **Desktop app** — the environment: product window, console, hub, MCP endpoint.
+1. **Desktop app** — the environment: human and agent product windows, console, hub, MCP endpoint.
 2. **Runtime SDK** — `@veya/runtime`, `@veya/react`, `@veya/vite-plugin`, development only.
 3. **Agent interface** — `@veya/mcp` over Streamable HTTP, and the same tools over stdio.
 4. **Agent context** — `@veya/context`, the budgeted brief and incremental diff an agent reads by default.
@@ -33,6 +33,7 @@ Positioning:
 - A defect is reported with proof: trace, component, request, source file, artefact.
 - A performed action is verified by product behaviour, not by the fact that a click landed.
 - The same evidence serves the human console and the agent interface.
+- An agent navigates and acts in its own window, with its own profile, without hijacking the human window.
 
 ## Non-goals for v0.1
 

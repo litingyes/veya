@@ -31,9 +31,9 @@ If you change `VEYA_HUB_PORT`, change the URL to match.
 
 ## Session selection
 
-Every tool that reads a session accepts an optional `sessionId`. Without one, the tool uses the newest session that has not been replaced. That is usually the page currently open in the product window.
+Every tool that reads a session accepts an optional `sessionId`. Without one, the tool uses the newest agent session; if there is no agent session, it uses the newest session. The human window is a session too, so pass its id to read or act on it.
 
-Call `veya_sessions` first when you need to choose a session explicitly, for example before comparing a reload against the previous page.
+Call `veya_sessions` first when you need to choose a session explicitly. Each session reports its `mode`: `human` for the default window and `agent` for the window with its own profile.
 
 ## Tools
 
@@ -46,9 +46,9 @@ Call `veya_sessions` first when you need to choose a session explicitly, for exa
 | `veya_events`     | `sessionId?`, `since?`, `type?`, `trace?`, `limit?` | Recorded events, newest last. Default limit is 200; maximum is 1000.                                                                            |
 | `veya_trace`      | `sessionId?`, `traceId`                             | Every event sharing the trace id, ordered by sequence.                                                                                          |
 | `veya_signals`    | `sessionId?`, `viewport?`                           | Evaluated R001–R008 signals. A viewport triggers a layout and accessibility probe before evaluation.                                            |
-| `veya_screenshot` | `sessionId?`, `fullPage?`                           | `{ artifactId, url }` for a PNG of the product window.                                                                                          |
+| `veya_screenshot` | `sessionId?`, `fullPage?`                           | `{ artifactId, url }` for a PNG of the window that owns the session.                                                                            |
 | `veya_perform`    | `sessionId?`, `target`, `expect?`, `timeoutMs?`     | An action result: `ok`, `action`, `traceId`, observed events, state changes, evidence and an error when the expectation was not met.            |
-| `veya_navigate`   | `sessionId?`, `url`                                 | An action result. The product window loads the URL.                                                                                             |
+| `veya_navigate`   | `sessionId?`, `url`                                 | An action result. The window that owns the session loads the URL; the default is the agent window.                                              |
 
 ### `veya_context`
 
@@ -107,7 +107,7 @@ The snapshot is what the page says about itself, not a DOM dump. `source: null` 
 
 ### `veya_signals`
 
-Without `viewport`, the rules evaluate the evidence already captured. With a viewport, the Electron host resizes the product window, probes overflow and accessible names, captures a screenshot when the page scrolls horizontally, and then evaluates the rules.
+Without `viewport`, the rules evaluate the evidence already captured. With a viewport, the Electron host resizes the window that owns the session (the agent window by default), probes overflow and accessible names, captures a screenshot when the page scrolls horizontally, and then evaluates the rules.
 
 ```json
 {
@@ -197,7 +197,7 @@ A failed expectation:
 
 The default timeout is 5 seconds. The schema maximum is 60 seconds.
 
-`target` is a semantic id such as `project.create` or a CSS selector such as `[data-veya-id="project.create"]`. The runtime clicks the semantic element first; the Electron host falls back to a CDP click.
+`target` is a semantic id such as `project.create` or a CSS selector such as `[data-veya-id="project.create"]`. The runtime clicks the semantic element in the window that owns the session first; the Electron host falls back to a CDP click.
 
 ### `veya_navigate`
 
@@ -210,7 +210,7 @@ The default timeout is 5 seconds. The schema maximum is 60 seconds.
 }
 ```
 
-This loads a URL in the product window and creates a new session.
+This loads a URL in the window that owns the session and creates a new session. Without a `sessionId`, that is the agent window; the human window keeps its page.
 
 ## HTTP surface
 
@@ -240,7 +240,7 @@ Commands have the same shape as the protocol: `navigate`, `click`, `resize`, `sc
 | `expectation_timeout` | The click happened, but the expected events or state never appeared. `missing` lists what was not seen.     |
 | `action_unavailable`  | The target could not be found or clicked.                                                                   |
 | `target_required`     | The command needs a target.                                                                                 |
-| `host_unavailable`    | The operation needs the Electron product window, for example navigate or screenshot, and this hub has none. |
+| `host_unavailable`    | The operation needs a window to own the session, for example navigate or screenshot, and this hub has none. |
 
 A tool that needs a session and has none answers with a plain error: `No Veya session is connected. Open the app window first.`
 
@@ -249,7 +249,7 @@ A tool that needs a session and has none answers with a plain error: `No Veya se
 - MCP is HTTP only in this checkout. `@veya/mcp` exports `serveMcpStdio` for embedders, but no CLI wrapper ships in v0.1.
 - The endpoint is local and unauthenticated. Do not expose it.
 - Screenshots and viewport probes need the Electron host. A standalone hub can still serve sessions, events, snapshots and signals.
-- The default session is the newest non-replaced session; pass `sessionId` when that is not what you want.
+- The default session is the newest agent session, else the newest session; pass `sessionId` to target the human window.
 - Context cursors are bounded to the last 32 snapshots per session; an older cursor returns a baseline.
 
 ## Next

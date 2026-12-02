@@ -68,7 +68,7 @@ curl -s -X POST http://127.0.0.1:7317/v1/sessions/<sessionId>/signals \
   -d '{"viewport":{"width":390,"height":844}}'
 ```
 
-host 会调整产品窗口尺寸，等待两个动画帧，探测 `scrollWidth` 和无障碍名称，页面溢出时截图，然后评估规则。不带 viewport 时，如果该 session 有上一次探测结果，会复用它。
+host 会调整拥有该 session 的窗口尺寸（默认是 Agent 窗口），等待两个动画帧，探测 `scrollWidth` 和无障碍名称，页面溢出时截图，然后评估规则。传人类 `sessionId` 就 probe 人类窗口。不带 viewport 时，如果该 session 有上一次探测结果，会复用它。
 
 ## Demo 里植入的缺陷
 

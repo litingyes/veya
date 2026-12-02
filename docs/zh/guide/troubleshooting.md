@@ -61,13 +61,24 @@ ELECTRON_MIRROR=https://registry.npmmirror.com/-/binary/electron/ pnpm install
 
 检查：
 
-1. 产品窗口已打开并加载。默认目标是 `http://127.0.0.1:5173`。
+1. 人类和 Agent 产品窗口都已打开并加载。默认目标是 `VEYA_TARGET` 和 `VEYA_AGENT_TARGET`（未修改时是 `http://127.0.0.1:5173`）。
 2. 使用 demo 时，`pnpm dev:demo` 正在运行。
 3. 页面接入了 `@veya/vite-plugin`，且插件在 serve 模式生效。
 4. 页面是 Vite + React。没有运行时的页面在 v0.1 不会创建 session。
 5. 运行时能访问 `ws://127.0.0.1:7317/v1/runtime`。自定义 hub 端口时同步修改 `hubUrl`。
 
-`pnpm dev` 每秒重试产品 URL，所以先启动它再启动 demo 也没问题。
+`pnpm dev` 每秒重试两个产品 URL，所以先启动它再启动 demo 也没问题。`veya_sessions` 应该显示一个 `mode: human` 和一个 `mode: agent` session。
+
+## Agent 窗口不见了
+
+如果 `veya_sessions` 里没有 `mode: agent` 的 session，或者 Agent 窗口一直是空白：
+
+- `VEYA_AGENT_TARGET` 必须指向接入过的页面；默认等于 `VEYA_TARGET`。
+- Agent 窗口使用 `.cache/electron-user-data/Partitions` 下的 `persist:veya-agent` partition。如果旧 profile 卡住，清掉那个目录。
+- Veya preload 必须暴露窗口类型。自定义 Electron shell 如果不用 `apps/desktop/electron/preload.ts`，所有窗口都会报告 `human`，两个 session 会互相替换。
+- 两个窗口都需要运行时；没有插件的页面在两个窗口里都不会创建 session。
+
+不传 `sessionId` 时，MCP 工具默认操作最新的 Agent session。如果工具作用到了错误的页面，传 `veya_sessions` 里的 session id。
 
 ## 没有 snapshot
 
@@ -114,7 +125,7 @@ ELECTRON_MIRROR=https://registry.npmmirror.com/-/binary/electron/ pnpm install
 - `expectation_timeout` —— 点击发生了，但预期的事件或状态没有出现。检查期望和产品流程。完整 trace 仍可通过 `veya_trace` 读取。
 - `action_unavailable` —— 没找到目标，或者点击失败。检查语义 id 或 selector。
 - `target_required` —— 发送 command 时没有 target。
-- `host_unavailable` —— 操作需要 Electron 产品窗口，但当前 hub 没有。
+- `host_unavailable` —— 操作需要一个拥有该 session 的窗口，但当前 hub 没有。
 
 点击成功不等于行为成功。如果期望状态写错了，先修期望，再判断产品是否有问题。
 
@@ -131,15 +142,15 @@ pass 可能只是规则没有证据可看。
 
 ## 截图和探测失败
 
-截图、输入分发、几何和 viewport 探测都通过 `webContents.debugger` 上的 Chrome DevTools Protocol 工作。在产品窗口打开 DevTools 可能会把 debugger session 从应用手里拿走。
+截图、输入分发、几何和 viewport 探测都通过 `webContents.debugger` 上的 Chrome DevTools Protocol 工作。在某个产品窗口打开 DevTools 可能会把那个窗口的 debugger session 从应用手里拿走。截图和 probe 使用拥有该 session 的窗口。
 
 关闭 DevTools 后重试。客户端会在下一次命令时重新 attach。v0.1 不会发出 `cdp.detached` 时间线事件，所以探测失败时应重试，而不是去时间线里找条目。
 
-独立 hub 没有产品窗口，不能截图或运行 viewport 探测。
+独立 hub 没有可用的产品窗口，不能截图或运行 viewport 探测。
 
 ## 控制台显示旧 session
 
-每次页面加载都会创建 session。同一 URL 出现新 session 时，hub 会把旧 session 标记为被新 session `replacedBy`。控制台跟随最新的、未被替换的 session。
+每次页面加载都会创建 session。同一 URL 且同一 mode 出现新 session 时，hub 会把旧 session 标记为被新 session `replacedBy`。人类和 Agent session 可以共存；控制台跟随选中的 session，默认是人类 session。
 
 如果需要旧证据，在刷新前按 session id 查询。`.veya/` 下的 JSONL 存储保留了已经写入的内容，但应用重启后内存中的 registry 会清空。
 
@@ -155,7 +166,7 @@ hub 默认写入 `.veya/`。要从干净状态开始：
 2. 如果不再需要证据，删除 `.veya/`。
 3. 重新启动应用。
 
-session 由运行中的 hub 保存在内存里；即使 JSONL 文件还在，重启应用也会清空 session。
+session 由运行中的 hub 保存在内存里；即使 JSONL 文件还在，重启应用也会清空 session。Agent 窗口的 profile 位于 `.cache/electron-user-data/Partitions`；想要干净的 Agent profile 时单独删除那个目录。
 
 ## 文档站
 

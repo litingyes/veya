@@ -24,7 +24,7 @@ The install runs `vp config --no-agent` and downloads Electron. If the Electron 
 
 ## Start the demo and the environment
 
-Use two terminals. The order does not matter: the product window retries every second until the app under development is listening.
+Use two terminals. The order does not matter: both product windows retry every second until the app under development is listening.
 
 ```bash
 # terminal 1 — the app under development
@@ -44,12 +44,13 @@ Wait for a line like this in the Veya terminal:
 veya:ready {"hub":"http://127.0.0.1:7317","mcp":"http://127.0.0.1:7317/mcp"}
 ```
 
-Two windows open:
+Three windows open:
 
-- **Product** — the page under development, loaded from `http://127.0.0.1:5173` by default.
-- **Veya console** — the session, timeline, components, agent context and signals.
+- **Human product** — the page under development in the default profile, loaded from `http://127.0.0.1:5173` by default.
+- **Agent product** — the same page in a separate persistent profile (`persist:veya-agent`). Agent actions default here.
+- **Veya console** — the session, timeline, components, agent context and signals, with a session picker.
 
-The product window keeps retrying until the demo is up; the Veya terminal logs `veya:load-waiting` periodically. Start `pnpm dev:demo` if the retries do not stop.
+Both product windows keep retrying until the demo is up; the Veya terminal logs `veya:load-waiting` periodically. Start `pnpm dev:demo` if the retries do not stop.
 
 ## Connect an MCP client
 
@@ -79,6 +80,8 @@ Ask for sessions:
   "arguments": {}
 }
 ```
+
+Each session reports its `mode`. Without a `sessionId`, the tools use the newest agent session; pass the human session id to read or act on the human window.
 
 Read the budgeted brief:
 
@@ -147,9 +150,10 @@ The desktop app reads these variables at startup. Defaults are suitable for loca
 | Variable                | Default                 | Meaning                                                      |
 | ----------------------- | ----------------------- | ------------------------------------------------------------ |
 | `VEYA_HUB_PORT`         | `7317`                  | Hub and MCP port. Update MCP client URLs when you change it. |
-| `VEYA_TARGET`           | `http://127.0.0.1:5173` | URL loaded in the product window.                            |
-| `VEYA_HEADLESS`         | unset                   | `1` hides both windows and disables GPU acceleration.        |
-| `VEYA_WAIT_FOR_SESSION` | unset                   | `1` waits for a runtime session before opening the console.  |
+| `VEYA_TARGET`           | `http://127.0.0.1:5173` | URL loaded in the human product window.                      |
+| `VEYA_AGENT_TARGET`     | `VEYA_TARGET`           | URL loaded in the agent product window.                      |
+| `VEYA_HEADLESS`         | unset                   | `1` hides all windows and disables GPU acceleration.         |
+| `VEYA_WAIT_FOR_SESSION` | unset                   | `1` waits for both human and agent sessions before ready.    |
 | `VEYA_READY_FILE`       | unset                   | Append the `veya:ready` line to this file.                   |
 | `VEYA_RENDERER_URL`     | unset                   | Load the console from a URL instead of the built renderer.   |
 

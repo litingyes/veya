@@ -68,7 +68,7 @@ curl -s -X POST http://127.0.0.1:7317/v1/sessions/<sessionId>/signals \
   -d '{"viewport":{"width":390,"height":844}}'
 ```
 
-The host resizes the product window, waits two animation frames, probes `scrollWidth` and accessible names, captures a screenshot if the page overflows, and evaluates the rules. Without a viewport, the last probe for the session is reused if one exists.
+The host resizes the window that owns the session (the agent window by default), waits two animation frames, probes `scrollWidth` and accessible names, captures a screenshot if the page overflows, and evaluates the rules. Pass a human `sessionId` to probe the human window. Without a viewport, the last probe for the session is reused if one exists.
 
 `veya_context` reports the current failing signals without probing. It reuses the same last probe, if any; see [The context brief](/guide/context). Use `veya_signals` with a viewport when you need a fresh layout and accessibility check.
 

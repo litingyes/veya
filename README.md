@@ -4,10 +4,11 @@
 
 An agent that wrote a screen still cannot answer: what is this component for, what state is
 it in, which request feeds it, and which file should change. Veya closes that gap. The
-desktop app is the runtime: its own Chromium opens the product under development, a
-runtime SDK reports structure, state and events from inside the page, CDP reports what the
-page actually is, the hub joins both into one evidence stream, a context compiler turns
-that evidence into a budgeted brief, and an MCP endpoint hands the result to any agent.
+desktop app is the runtime: its own Chromium opens two copies of the product under
+development, one for a person and one for an agent with its own profile; a runtime SDK
+reports structure, state and events from inside the page, CDP reports what the page
+actually is, the hub joins both into one evidence stream, a context compiler turns that
+evidence into a budgeted brief, and an MCP endpoint hands the result to any agent.
 
 ## What exists today
 
@@ -18,11 +19,11 @@ that evidence into a budgeted brief, and an MCP endpoint hands the result to any
 | React boundaries and state bridge               | `@veya/react`       | done, 7 tests           |
 | Vite injection and JSX source annotation        | `@veya/vite-plugin` | done, 9 tests           |
 | CDP client over an injectable target            | `@veya/cdp`         | done, 8 tests           |
-| Sessions, evidence store, commands, context     | `@veya/hub`         | done, 11 tests          |
+| Sessions, evidence store, commands, context     | `@veya/hub`         | done, 12 tests          |
 | Deterministic signals R001–R008                 | `@veya/signals`     | done, 8 tests           |
 | Budgeted context brief and diffs                | `@veya/context`     | done, 21 tests          |
-| Ten MCP tools over Streamable HTTP              | `@veya/mcp`         | done, 6 tests           |
-| Electron console, product window, MCP host      | `apps/desktop`      | built, acceptance green |
+| Ten MCP tools over Streamable HTTP              | `@veya/mcp`         | done, 7 tests           |
+| Electron console, human and agent windows       | `apps/desktop`      | built, acceptance green |
 | Instrumented dashboard fixture                  | `apps/demo`         | done, 4 tests           |
 
 `pnpm check` is green: formatting, lint, type check, the unit tests, the bilingual docs check and the docs build. `pnpm test:e2e` drives a real Electron app through the whole loop.
@@ -32,11 +33,11 @@ that evidence into a budgeted brief, and an MCP endpoint hands the result to any
 ```bash
 pnpm install
 pnpm check          # vp check (fmt, lint, typecheck) and vp test
-pnpm dev            # the environment: hub, MCP endpoint and product window
+pnpm dev            # the environment: hub, MCP endpoint, human and agent windows
 pnpm dev:demo       # in any order: the product under development on 127.0.0.1:5173
 ```
 
-`pnpm dev` is ready as soon as the hub answers; the product window retries every second
+`pnpm dev` is ready as soon as the hub answers; both product windows retry every second
 until the app under development is listening, so start the two in whichever order suits.
 
 Point an MCP client at the running app:
@@ -50,7 +51,9 @@ Point an MCP client at the running app:
 ```
 
 The tools are `veya_sessions`, `veya_context`, `veya_inspect`, `veya_state`, `veya_events`,
-`veya_trace`, `veya_signals`, `veya_screenshot`, `veya_perform` and `veya_navigate`. The app serves MCP
+`veya_trace`, `veya_signals`, `veya_screenshot`, `veya_perform` and `veya_navigate`. Without
+a `sessionId`, the tools use the newest agent session, so an agent navigating does not
+touch the human window; pass the human session id to read or act on it. The app serves MCP
 over HTTP; `@veya/mcp` also exports `serveMcpStdio` for embedders, but no CLI wraps it in
 this checkout.
 

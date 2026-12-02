@@ -163,4 +163,92 @@ describe("veya acceptance", () => {
     expect(overflow?.summary).toContain("390px");
     expect(overflow?.evidence.artifactId).toBeTruthy();
   });
+
+  it("compiles a budgeted context baseline and a diff", async () => {
+    const baselineResponse = await hubJson(
+      ready.hub,
+      `/v1/sessions/${sessionId}/context?maxBytes=8192`,
+    );
+
+    const baseline = baselineResponse.context;
+
+    expect(baseline.baseline).toBe(true);
+    expect(baseline.cursor).toBeTruthy();
+    expect(baseline.budget.maxBytes).toBe(8_192);
+    expect(baseline.budget.usedBytes).toBeLessThanOrEqual(8_192);
+
+    expect(baseline.budget.usedBytes).toBe(
+      Buffer.byteLength(JSON.stringify(baseline)),
+    );
+
+    const revenue = baseline.components.find(
+      (component: { id: string }) => component.id === "dashboard.revenue",
+    );
+
+    expect(revenue?.source?.file).toBe("src/App.tsx");
+
+    const smallResponse = await hubJson(
+      ready.hub,
+      `/v1/sessions/${sessionId}/context?maxBytes=1024`,
+    );
+
+    const small = smallResponse.context;
+
+    expect(small.budget.maxBytes).toBe(1_024);
+    expect(Buffer.byteLength(JSON.stringify(small))).toBeLessThanOrEqual(1_024);
+
+    const opened = await command({
+      kind: "perform",
+      target: "project.create",
+      expect: { state: { "dashboard.dialogOpen": true } },
+      timeoutMs: 5_000,
+    });
+
+    expect(opened.ok).toBe(true);
+
+    const beforeResponse = await hubJson(
+      ready.hub,
+      `/v1/sessions/${sessionId}/context?maxBytes=8192`,
+    );
+
+    const before = beforeResponse.context;
+
+    expect(before.state.dashboard.dialogOpen).toBe(true);
+
+    const closed = await command({
+      kind: "perform",
+      target: "dialog.cancel",
+      expect: { state: { "dashboard.dialogOpen": false } },
+      timeoutMs: 5_000,
+    });
+
+    expect(closed.ok).toBe(true);
+
+    const diffResponse = await hubJson(
+      ready.hub,
+      `/v1/sessions/${sessionId}/context?since=${before.cursor}`,
+    );
+
+    const diff = diffResponse.context;
+
+    expect(diff.baseline).toBe(false);
+    expect(diff.cursor).not.toBe(before.cursor);
+    expect(Buffer.byteLength(JSON.stringify(diff))).toBeLessThanOrEqual(8_192);
+
+    const change = diff.changes.state.find(
+      (entry: { path: string }) => entry.path === "dashboard.dialogOpen",
+    );
+
+    expect(change?.current).toBe(false);
+
+    const expiredResponse = await hubJson(
+      ready.hub,
+      `/v1/sessions/${sessionId}/context?since=ctx_missing`,
+    );
+
+    expect(expiredResponse.context).toMatchObject({
+      baseline: true,
+      baselineReason: "cursor_unavailable",
+    });
+  });
 });

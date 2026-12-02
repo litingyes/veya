@@ -50,7 +50,11 @@ export function CreateProjectDialog(props: {
         </label>
         {error ? <p className="error">{error}</p> : null}
         <div className="dialog-actions">
-          <button type="button" onClick={props.onClose}>
+          <button
+            type="button"
+            data-veya-id="dialog.cancel"
+            onClick={props.onClose}
+          >
             Cancel
           </button>
           <button

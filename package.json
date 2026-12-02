@@ -13,7 +13,7 @@
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
     "test": "vp test run packages apps test/docs",
-    "test:e2e": "vp test run test/e2e --hookTimeout=90000 --testTimeout=30000",
+    "test:e2e": "pnpm --filter @veya/desktop build && vp test run test/e2e --hookTimeout=90000 --testTimeout=30000",
     "typecheck": "vp check --no-fmt --no-lint",
     "format": "vp fmt",
     "check": "vp check && pnpm test && pnpm docs:build"

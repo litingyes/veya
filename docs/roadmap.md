@@ -1,6 +1,6 @@
 # Roadmap
 
-## M0 — Initialization (this milestone)
+## M0 — Initialization
 
 - [x] Vite+ toolchain: one config, hooks, staged checks, landmines rules
 - [x] `@veya/protocol` with a documented reference checked by tests
@@ -14,9 +14,9 @@
 - [x] Nine MCP tools over HTTP and stdio
 - [x] Electron console and product window (shell builds; see D-010)
 - [x] Public documentation site in English and Simplified Chinese
-- [ ] Acceptance suite green against a live Electron app
+- [x] Acceptance suite green against a live Electron app
 
-## M1 — Context compilation
+## M1 — Context compilation (in progress)
 
 - Incremental context diffs instead of full snapshots.
 - Budgeted context: what an agent gets by default, and how it asks for more.

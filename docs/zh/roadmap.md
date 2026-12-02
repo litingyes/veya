@@ -1,6 +1,6 @@
 # 路线图
 
-## M0 —— 初始化（当前里程碑）
+## M0 —— 初始化
 
 - [x] Vite+ 工具链：一个配置、hooks、staged 检查和 landmines 规则
 - [x] `@veya/protocol`，文档参考由测试约束
@@ -14,9 +14,9 @@
 - [x] 九个 MCP 工具，支持 HTTP 和 stdio
 - [x] Electron 控制台和产品窗口（shell 可构建；见 D-010）
 - [x] 英文与简体中文对外文档站
-- [ ] 针对真实 Electron 应用的验收套件全绿
+- [x] 针对真实 Electron 应用的验收套件全绿
 
-## M1 —— 上下文编译
+## M1 —— 上下文编译（进行中）
 
 - 用增量上下文 diff 替代完整 snapshot。
 - 有预算的上下文：Agent 默认拿到什么，以及如何请求更多。

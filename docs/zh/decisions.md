@@ -11,18 +11,20 @@
 
 ## D —— 架构
 
-| ID    | 决策                                                                                                 | 状态     | 实现                          |
-| ----- | ---------------------------------------------------------------------------------------------------- | -------- | ----------------------------- |
-| D-001 | 九个包加两个应用；`@veya/protocol` 是唯一的跨边界契约                                                | Accepted | Done                          |
-| D-002 | 桌面应用就是运行时：它的 Chromium 渲染待开发产品                                                     | Accepted | 已构建，受 D-010 阻塞         |
-| D-003 | 不做 Chromium fork；使用 Electron 自带浏览器加 CDP                                                   | Accepted | Done                          |
-| D-004 | 不用 Playwright，也不用系统 Chrome；下载不可达，浏览器由应用拥有                                     | Accepted | Done                          |
-| D-005 | MCP 由应用在 `POST /mcp` 提供（Streamable HTTP，无状态）；`veya mcp` 是 stdio 桥                     | Accepted | Done                          |
-| D-006 | hub 和 MCP 只监听 `127.0.0.1`，无鉴权：本地开发工具                                                  | Accepted | Done                          |
-| D-007 | 只在开发构建中注入                                                                                   | Accepted | Done                          |
-| D-008 | 确定性信号优先；LLM 评审是之后独立的一层                                                             | Accepted | Done                          |
-| D-009 | 不用 `@vitejs/plugin-react`：Vite+ 内联 Vite，插件必须保持自包含                                     | Accepted | Done                          |
-| D-010 | 当前环境无法解析 Electron 主进程 API：`require("electron")` 返回包路径字符串，ESM named exports 缺失 | Blocked  | shell 可构建；`test/e2e` 为红 |
+| ID    | 决策                                                                                     | 状态     | 实现                |
+| ----- | ---------------------------------------------------------------------------------------- | -------- | ------------------- |
+| D-001 | 九个包加两个应用；`@veya/protocol` 是唯一的跨边界契约                                    | Accepted | Done                |
+| D-002 | 桌面应用就是运行时：它的 Chromium 渲染待开发产品                                         | Accepted | Done                |
+| D-003 | 不做 Chromium fork；使用 Electron 自带浏览器加 CDP                                       | Accepted | Done                |
+| D-004 | 不用 Playwright，也不用系统 Chrome；下载不可达，浏览器由应用拥有                         | Accepted | Done                |
+| D-005 | MCP 由应用在 `POST /mcp` 提供（Streamable HTTP，无状态）；`veya mcp` 是 stdio 桥         | Accepted | Done                |
+| D-006 | hub 和 MCP 只监听 `127.0.0.1`，无鉴权：本地开发工具                                      | Accepted | Done                |
+| D-007 | 只在开发构建中注入                                                                       | Accepted | Done                |
+| D-008 | 确定性信号优先；LLM 评审是之后独立的一层                                                 | Accepted | Done                |
+| D-009 | 不用 `@vitejs/plugin-react`：Vite+ 内联 Vite，插件必须保持自包含                         | Accepted | Done                |
+| D-010 | Electron 主进程由 `vite-plugin-electron` 构建；应用拥有产品窗口、控制台、hub 和 MCP host | Accepted | Done；`test/e2e` 绿 |
+
+D-010 在首次构建时被阻塞：`require("electron")` 返回包路径字符串，ESM named exports 缺失。`vite-plugin-electron` 现在负责构建主进程，验收套件直接驱动真实应用。
 
 ## V —— 工具链
 

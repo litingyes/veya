@@ -1,5 +1,7 @@
 export * from "./version.ts";
 
+export * from "./context-budget.ts";
+
 export * from "./json.ts";
 
 export * from "./source.ts";
@@ -21,3 +23,5 @@ export * from "./rules.ts";
 export * from "./action.ts";
 
 export * from "./snapshot.ts";
+
+export * from "./context.ts";

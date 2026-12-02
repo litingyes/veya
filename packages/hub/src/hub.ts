@@ -353,7 +353,15 @@ export function createHub(options: HubOptions = {}) {
 
         channels.set(record.session.id, channel);
 
-        histories.set(record.session.id, createHistory(options.contextHistory));
+        histories.set(
+          record.session.id,
+          createHistory({
+            sessionId: record.session.id,
+            ...(options.contextHistory !== undefined
+              ? { limit: options.contextHistory }
+              : {}),
+          }),
+        );
 
         for (const old of previous) {
           old.replacedBy = record.session.id;
@@ -384,7 +392,12 @@ export function createHub(options: HubOptions = {}) {
       onSnapshot: (record, snapshot) => {
         const history =
           histories.get(record.session.id) ??
-          createHistory(options.contextHistory);
+          createHistory({
+            sessionId: record.session.id,
+            ...(options.contextHistory !== undefined
+              ? { limit: options.contextHistory }
+              : {}),
+          });
 
         histories.set(record.session.id, history);
 

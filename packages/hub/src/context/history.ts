@@ -7,16 +7,16 @@ export interface ContextPoint {
   snapshot: Snapshot;
 }
 
-export function createHistory(limit = 32) {
+export function createHistory(options: { sessionId: string; limit?: number }) {
   const points: ContextPoint[] = [];
-  const size = Math.max(1, Math.trunc(limit));
+  const size = Math.max(1, Math.trunc(options.limit ?? 32));
   let next = 0;
 
   const add = (snapshot: Snapshot, seq: number) => {
     next += 1;
 
     const point: ContextPoint = {
-      cursor: `ctx_${next}`,
+      cursor: `ctx_${options.sessionId}_${next}`,
       seq,
       capturedAt: snapshot.capturedAt,
       snapshot,

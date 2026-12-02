@@ -31,7 +31,11 @@ function same(left: JsonValue, right: JsonValue): boolean {
 
     return (
       keys.length === Object.keys(right).length &&
-      keys.every((key) => same(left[key] ?? null, right[key] ?? null))
+      keys.every(
+        (key) =>
+          Object.hasOwn(right, key) &&
+          same(left[key] ?? null, right[key] ?? null),
+      )
     );
   }
 

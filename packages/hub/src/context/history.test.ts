@@ -27,7 +27,7 @@ function snapshot(capturedAt: number) {
 
 describe("context history", () => {
   it("keeps a bounded window and finds points by cursor", () => {
-    const history = createHistory(2);
+    const history = createHistory({ limit: 2, sessionId: "ses_history" });
     const first = history.add(snapshot(1_000), -1);
     const second = history.add(snapshot(2_000), 4);
     const third = history.add(snapshot(3_000), 9);
@@ -44,7 +44,7 @@ describe("context history", () => {
   });
 
   it("keeps at least one point", () => {
-    const history = createHistory(0);
+    const history = createHistory({ limit: 0, sessionId: "ses_history" });
     const first = history.add(snapshot(1_000), -1);
     const second = history.add(snapshot(2_000), 1);
 

@@ -58,6 +58,12 @@ describe("context diff", () => {
     expect(diffState({ empty: null }, { empty: null })).toEqual([]);
   });
 
+  it("does not treat different null keys as equal", () => {
+    expect(
+      diffState({ a: null }, { b: null }).map((change) => change.path),
+    ).toEqual(["a", "b"]);
+  });
+
   it("returns no change for equal deep values", () => {
     expect(diffState({ a: { b: [1, 2] } }, { a: { b: [1, 2] } })).toEqual([]);
   });

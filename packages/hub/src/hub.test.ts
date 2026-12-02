@@ -448,6 +448,55 @@ describe("hub", () => {
     socket.close();
   });
 
+  it("does not accept a cursor from another session", async () => {
+    const first = await connect(
+      "ses_cursor_a",
+      "http://127.0.0.1:5173/cursor-a",
+    );
+
+    const firstAck = once(first.socket, "message");
+
+    first.socket.send(
+      JSON.stringify({
+        op: "snapshot",
+        snapshot: contextSnapshot("ses_cursor_a", 2_000, {}),
+      }),
+    );
+
+    await firstAck;
+
+    const baseline = await fetch(
+      `${hub.url}/v1/sessions/ses_cursor_a/context`,
+    ).then((response) => response.json());
+
+    const second = await connect(
+      "ses_cursor_b",
+      "http://127.0.0.1:5173/cursor-b",
+    );
+
+    const secondAck = once(second.socket, "message");
+
+    second.socket.send(
+      JSON.stringify({
+        op: "snapshot",
+        snapshot: contextSnapshot("ses_cursor_b", 2_000, {}),
+      }),
+    );
+
+    await secondAck;
+
+    const response = await fetch(
+      `${hub.url}/v1/sessions/ses_cursor_b/context?since=${baseline.context.cursor}`,
+    ).then((res) => res.json());
+
+    expect(response.context.baseline).toBe(true);
+    expect(response.context.baselineReason).toBe("cursor_unavailable");
+
+    first.socket.close();
+
+    second.socket.close();
+  });
+
   it("answers a null context before the first snapshot", async () => {
     const { socket } = await connect(
       "ses_context_empty",

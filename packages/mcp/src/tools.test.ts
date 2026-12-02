@@ -257,6 +257,72 @@ describe("veya mcp tools", () => {
     expect(budgeted.budget.usedBytes).toBeLessThanOrEqual(1_024);
   });
 
+  it("defaults to the agent session when one exists", async () => {
+    const agentSocket = new WebSocket(
+      `${hub.url.replace("http", "ws")}/v1/runtime`,
+    );
+
+    await once(agentSocket, "open");
+
+    const welcomed = once(agentSocket, "message");
+
+    agentSocket.send(
+      JSON.stringify({
+        op: "hello",
+        session: {
+          id: "ses_mcp_agent",
+          url: "http://127.0.0.1:5173/agent",
+          route: "/agent",
+          mode: "agent",
+          channel: { status: { runtime: true, cdp: false } },
+          viewport: { width: 1_440, height: 900, dpr: 1 },
+          startedAt: 2,
+        },
+      }),
+    );
+
+    await welcomed;
+
+    const snapshotAck = once(agentSocket, "message");
+
+    agentSocket.send(
+      JSON.stringify({
+        op: "snapshot",
+        snapshot: {
+          ...snapshot,
+          sessionId: "ses_mcp_agent",
+          capturedAt: 3_000,
+          components: [
+            {
+              ...snapshot.components[0],
+              id: "agent.panel",
+              type: "AgentPanel",
+            },
+          ],
+        },
+      }),
+    );
+
+    await snapshotAck;
+
+    const inspection = await call("veya_inspect");
+
+    expect(inspection.sessionId).toBe("ses_mcp_agent");
+    expect(inspection.components[0].id).toBe("agent.panel");
+
+    const human = await call("veya_inspect", { sessionId: "ses_mcp" });
+
+    expect(human.sessionId).toBe("ses_mcp");
+
+    const sessions = await call("veya_sessions");
+
+    expect(
+      sessions.some((session: { mode: string }) => session.mode === "agent"),
+    ).toBe(true);
+
+    agentSocket.close();
+  });
+
   it("fails a tool call pointed at a session that does not exist", async () => {
     const result = await client.callTool({
       name: "veya_inspect",

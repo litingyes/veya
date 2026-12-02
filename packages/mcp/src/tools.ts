@@ -6,7 +6,9 @@ import { type VeyaOperations } from "./ops.ts";
 const sessionArg = z
   .string()
   .optional()
-  .describe("Session id; defaults to the most recent session");
+  .describe(
+    "Session id; defaults to the newest agent session, else the newest session",
+  );
 
 function json(value: unknown) {
   return {
@@ -163,7 +165,8 @@ export function defineVeyaTools(server: McpServer, ops: VeyaOperations) {
     "veya_screenshot",
     {
       title: "Capture the product window",
-      description: "Capture a PNG of the product window and return its url.",
+      description:
+        "Capture a PNG of the window that owns the session and return its url.",
       inputSchema: {
         sessionId: sessionArg,
         fullPage: z.boolean().optional(),
@@ -208,7 +211,8 @@ export function defineVeyaTools(server: McpServer, ops: VeyaOperations) {
     "veya_navigate",
     {
       title: "Navigate the product window",
-      description: "Point the product window at a url under development.",
+      description:
+        "Point the window that owns the session at a url under development. The default session is the agent window.",
       inputSchema: {
         sessionId: sessionArg,
         url: z.string().describe("Absolute http url"),

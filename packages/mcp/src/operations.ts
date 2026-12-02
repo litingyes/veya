@@ -9,11 +9,14 @@ function activeSession(services: HubServices, wanted?: string) {
 
   const active = services
     .sessions()
-    .filter((session) => session.replacedBy === null)
-    .toSorted((left, right) => left.startedAt - right.startedAt)
-    .at(-1);
+    .filter((session) => session.replacedBy === null);
 
-  return active?.id;
+  const newest = (sessions: typeof active) =>
+    sessions.toSorted((left, right) => left.startedAt - right.startedAt).at(-1);
+
+  const agent = newest(active.filter((session) => session.mode === "agent"));
+
+  return (agent ?? newest(active))?.id;
 }
 
 function requiredSession(services: HubServices, wanted?: string) {

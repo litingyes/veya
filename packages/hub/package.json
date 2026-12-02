@@ -10,6 +10,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@veya/context": "workspace:*",
     "@veya/protocol": "workspace:*",
     "@veya/signals": "workspace:*",
     "ws": "^8.23.1"

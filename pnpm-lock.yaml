@@ -277,8 +277,17 @@ importers:
         specifier: workspace:*
         version: link:../protocol
 
+  packages/context:
+    dependencies:
+      '@veya/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+
   packages/hub:
     dependencies:
+      '@veya/context':
+        specifier: workspace:*
+        version: link:../context
       '@veya/protocol':
         specifier: workspace:*
         version: link:../protocol

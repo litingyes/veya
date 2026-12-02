@@ -18,6 +18,7 @@
     "forceConsistentCasingInFileNames": true,
     "paths": {
       "@veya/protocol": ["./packages/protocol/src/index.ts"],
+      "@veya/context": ["./packages/context/src/index.ts"],
       "@veya/runtime": ["./packages/runtime/src/index.ts"],
       "@veya/react": ["./packages/react/src/index.ts"],
       "@veya/vite-plugin": ["./packages/vite-plugin/src/index.ts"],

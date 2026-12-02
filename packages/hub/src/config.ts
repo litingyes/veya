@@ -1,4 +1,5 @@
 import { type IncomingMessage, type ServerResponse } from "node:http";
+import { type Session } from "@veya/protocol";
 import { type LayoutProbe } from "@veya/signals";
 
 export type FallbackHandler = (
@@ -19,6 +20,7 @@ export interface HubOptions {
   dataDir?: string;
   contextHistory?: number;
   host?: HubHost;
+  hostFor?: (session: Session) => HubHost | undefined;
   fallback?: FallbackHandler;
   logger?: (message: string) => void;
   now?: () => number;

@@ -1,3 +1,4 @@
+import { type Session } from "@veya/protocol";
 import { type SessionRecord } from "./session.ts";
 
 export function createRegistry() {
@@ -23,9 +24,12 @@ export function createRegistry() {
       )
       .at(-1) ?? null;
 
-  const forUrl = (url: string) =>
+  const forUrl = (url: string, mode: Session["mode"]) =>
     list().filter(
-      (record) => record.session.url === url && record.replacedBy === null,
+      (record) =>
+        record.session.url === url &&
+        record.session.mode === mode &&
+        record.replacedBy === null,
     );
 
   return { add, get, list, remove, active, forUrl };

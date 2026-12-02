@@ -4,6 +4,7 @@ import {
   type Command,
   type EventEnvelope,
   type JsonObject,
+  type Session,
 } from "@veya/protocol";
 import { compileContext } from "@veya/context";
 import { evaluateSignals } from "@veya/signals";
@@ -75,8 +76,10 @@ function eventsOf(record: SessionRecord, traceId: string) {
 
 export function createHub(options: HubOptions = {}) {
   const now = options.now ?? (() => Date.now());
-  const host = options.host;
   const registry = createRegistry();
+
+  const hostOf = (session: Session) =>
+    options.hostFor?.(session) ?? options.host;
 
   const store = createStore({
     root: path.resolve(options.dataDir ?? ".veya"),
@@ -235,6 +238,7 @@ export function createHub(options: HubOptions = {}) {
         throw new Error(`No session ${id}`);
       }
 
+      const host = hostOf(record.session);
       let probes = record.probes;
 
       if (viewport && host) {
@@ -268,6 +272,8 @@ export function createHub(options: HubOptions = {}) {
       if (!record) {
         throw new Error(`No session ${id}`);
       }
+
+      const host = hostOf(record.session);
 
       const result: ActionResult = await executeCommand({
         command,
@@ -347,7 +353,10 @@ export function createHub(options: HubOptions = {}) {
   const attachRuntime = (socket: RuntimeLink) => {
     const channel = createRuntimeChannel(socket, {
       onHello: (record) => {
-        const previous = registry.forUrl(record.session.url);
+        const previous = registry.forUrl(
+          record.session.url,
+          record.session.mode,
+        );
 
         registry.add(record);
 

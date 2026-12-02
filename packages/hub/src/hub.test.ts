@@ -5,6 +5,7 @@ import {
   type EventEnvelope,
   type EventType,
   type JsonObject,
+  type Session,
   type Snapshot,
 } from "@veya/protocol";
 import { startHub } from "./hub.ts";
@@ -61,7 +62,11 @@ function envelope(
   return event;
 }
 
-async function connect(id: string, url = sessionTemplate.url) {
+async function connect(
+  id: string,
+  url = sessionTemplate.url,
+  mode: Session["mode"] = "human",
+) {
   const socket = new WebSocket(`${wsUrl}/v1/runtime`);
 
   await once(socket, "open");
@@ -71,7 +76,7 @@ async function connect(id: string, url = sessionTemplate.url) {
   socket.send(
     JSON.stringify({
       op: "hello",
-      session: { ...sessionTemplate, id, url, startedAt: Date.now() },
+      session: { ...sessionTemplate, id, url, mode, startedAt: Date.now() },
     }),
   );
 
@@ -309,6 +314,39 @@ describe("hub", () => {
     first.socket.close();
 
     second.socket.close();
+  });
+
+  it("keeps a human and an agent session for the same url", async () => {
+    const human = await connect(
+      "ses_mode_human",
+      "http://127.0.0.1:5173/split",
+    );
+
+    const agent = await connect(
+      "ses_mode_agent",
+      "http://127.0.0.1:5173/split",
+      "agent",
+    );
+
+    const detail = await fetch(`${hub.url}/v1/sessions/ses_mode_human`).then(
+      (res) => res.json(),
+    );
+
+    const sessions = await fetch(`${hub.url}/v1/sessions`).then((res) =>
+      res.json(),
+    );
+
+    expect(detail.replacedBy).toBeNull();
+
+    expect(
+      sessions.sessions.find(
+        (entry: { id: string }) => entry.id === "ses_mode_agent",
+      ).mode,
+    ).toBe("agent");
+
+    human.socket.close();
+
+    agent.socket.close();
   });
 
   it("evaluates signals for a session", async () => {

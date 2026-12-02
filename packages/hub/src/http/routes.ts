@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { type IncomingMessage, type ServerResponse } from "node:http";
-import { commandSchema } from "@veya/protocol";
+import { CONTEXT_BUDGET, commandSchema } from "@veya/protocol";
 import { type FallbackHandler } from "../config.ts";
 import { type HubServices } from "../services.ts";
 
@@ -42,6 +42,31 @@ function viewportOf(body: unknown) {
   return typeof width === "number" && typeof height === "number"
     ? { width, height }
     : undefined;
+}
+
+function contextQueryOf(url: URL) {
+  const since = url.searchParams.get("since") || undefined;
+  const raw = url.searchParams.get("maxBytes");
+
+  if (since && since.length > 80) {
+    return null;
+  }
+
+  if (raw === null) {
+    return since ? { since } : {};
+  }
+
+  const maxBytes = Number(raw);
+
+  if (
+    !Number.isInteger(maxBytes) ||
+    maxBytes < CONTEXT_BUDGET.min ||
+    maxBytes > CONTEXT_BUDGET.max
+  ) {
+    return null;
+  }
+
+  return { ...(since ? { since } : {}), maxBytes };
 }
 
 function queryOf(url: URL) {
@@ -133,6 +158,24 @@ export async function handleRequest(
 
   if (segments[3] === "events") {
     sendJson(res, 200, { events: services.events(id, queryOf(url)) });
+
+    return;
+  }
+
+  if (segments[3] === "context") {
+    const query = contextQueryOf(url);
+
+    if (!query) {
+      fail(res, 400, "since or maxBytes is invalid");
+
+      return;
+    }
+
+    try {
+      sendJson(res, 200, { context: services.context(id, query) });
+    } catch (error) {
+      fail(res, 500, error instanceof Error ? error.message : "Context failed");
+    }
 
     return;
   }

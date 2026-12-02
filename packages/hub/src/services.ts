@@ -1,6 +1,7 @@
 import {
   type ActionResult,
   type Command,
+  type ContextDocument,
   type EventEnvelope,
   type Signal,
 } from "@veya/protocol";
@@ -31,6 +32,10 @@ export interface HubServices {
   sessions(): SessionSummary[];
   record(id: string): SessionRecord | null;
   events(id: string, query: EventQuery): EventEnvelope[];
+  context(
+    id: string,
+    options?: { since?: string; maxBytes?: number },
+  ): ContextDocument | null;
   signals(
     id: string,
     probe?: { width: number; height: number },

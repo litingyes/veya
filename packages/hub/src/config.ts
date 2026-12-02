@@ -17,6 +17,7 @@ export interface HubHost {
 export interface HubOptions {
   port?: number;
   dataDir?: string;
+  contextHistory?: number;
   host?: HubHost;
   fallback?: FallbackHandler;
   logger?: (message: string) => void;

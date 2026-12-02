@@ -5,6 +5,7 @@ import {
   type EventEnvelope,
   type JsonObject,
 } from "@veya/protocol";
+import { compileContext } from "@veya/context";
 import { evaluateSignals } from "@veya/signals";
 import { executeCommand } from "./command/command.ts";
 import { evaluateExpectation } from "./command/expect.ts";
@@ -12,6 +13,7 @@ import { type HubOptions } from "./config.ts";
 import { createStore } from "./evidence/store.ts";
 import { createServers } from "./http/server.ts";
 import { openStream } from "./http/stream.ts";
+import { createHistory } from "./context/history.ts";
 import { createRuntimeChannel } from "./session/channel.ts";
 import { createRegistry } from "./session/registry.ts";
 import {
@@ -82,6 +84,7 @@ export function createHub(options: HubOptions = {}) {
 
   const listeners = new Set<() => void>();
   const channels = new Map<string, ReturnType<typeof createRuntimeChannel>>();
+  const histories = new Map<string, ReturnType<typeof createHistory>>();
   let eventSeq = 0;
   let artifactSeq = 0;
 
@@ -184,6 +187,47 @@ export function createHub(options: HubOptions = {}) {
     sessions: () => registry.list().map((record) => summary(record)),
     record: (id) => registry.get(id),
     events: (id, query) => filterEvents(registry.get(id)?.events ?? [], query),
+    context: (id, request) => {
+      const record = registry.get(id);
+
+      if (!record) {
+        throw new Error(`No session ${id}`);
+      }
+
+      const history = histories.get(id);
+      const latest = history?.latest() ?? null;
+
+      if (!latest) {
+        return null;
+      }
+
+      const base = request?.since
+        ? (history?.find(request.since) ?? null)
+        : null;
+
+      const signals = evaluateSignals({
+        snapshot: latest.snapshot,
+        events: record.events,
+        ...(record.probes ? { probes: record.probes } : {}),
+      });
+
+      return compileContext({
+        session: record.session,
+        snapshot: latest.snapshot,
+        events: record.events,
+        signals,
+        cursor: latest.cursor,
+        ...(request?.since ? { since: request.since } : {}),
+        base: base ? { seq: base.seq, snapshot: base.snapshot } : null,
+        ...(record.probes?.overflow?.viewport
+          ? { probe: record.probes.overflow.viewport }
+          : {}),
+        now: now(),
+        ...(request?.maxBytes !== undefined
+          ? { maxBytes: request.maxBytes }
+          : {}),
+      });
+    },
     signals: async (id, viewport) => {
       const record = registry.get(id);
 
@@ -309,6 +353,8 @@ export function createHub(options: HubOptions = {}) {
 
         channels.set(record.session.id, channel);
 
+        histories.set(record.session.id, createHistory(options.contextHistory));
+
         for (const old of previous) {
           old.replacedBy = record.session.id;
 
@@ -336,6 +382,14 @@ export function createHub(options: HubOptions = {}) {
         notify();
       },
       onSnapshot: (record, snapshot) => {
+        const history =
+          histories.get(record.session.id) ??
+          createHistory(options.contextHistory);
+
+        histories.set(record.session.id, history);
+
+        history.add(snapshot, record.events.at(-1)?.seq ?? -1);
+
         void store.saveSnapshot(record.session.id, snapshot);
 
         notify();

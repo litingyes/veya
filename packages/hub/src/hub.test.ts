@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import {
   type EventEnvelope,
   type EventType,
+  type JsonObject,
   type Snapshot,
 } from "@veya/protocol";
 import { startHub } from "./hub.ts";
@@ -24,7 +25,11 @@ let wsUrl = "";
 let eventSeq = 0;
 
 beforeAll(async () => {
-  hub = await startHub({ port: 0, dataDir: ".veya/test-hub" });
+  hub = await startHub({
+    port: 0,
+    dataDir: ".veya/test-hub",
+    contextHistory: 2,
+  });
 
   wsUrl = hub.url.replace("http", "ws");
 });
@@ -73,6 +78,38 @@ async function connect(id: string, url = sessionTemplate.url) {
   const [welcome] = await welcomed;
 
   return { socket, welcome: JSON.parse(textOf(welcome)) };
+}
+
+function contextSnapshot(id: string, capturedAt: number, state: JsonObject) {
+  const value: Snapshot = {
+    protocolVersion: "0.1",
+    sessionId: id,
+    capturedAt,
+    url: "http://127.0.0.1:5173/context",
+    route: "/context",
+    viewport: sessionTemplate.viewport,
+    components: [
+      {
+        id: "dashboard.revenue",
+        type: "RevenueChart",
+        name: "RevenueChart",
+        status: "mounted",
+        visible: true,
+        source: { file: "src/App.tsx", line: 38 },
+      },
+    ],
+    state,
+    diagnostics: {
+      errors: [],
+      consoleErrors: 0,
+      failedRequests: [],
+      slowRequests: [],
+      pendingRequests: 0,
+    },
+    channel: { runtime: true, cdp: false },
+  };
+
+  return value;
 }
 
 function answerClicks(
@@ -286,6 +323,142 @@ describe("hub", () => {
 
     expect(response.signals).toHaveLength(8);
     expect(response.signals[0]?.rule).toBe("R001");
+
+    socket.close();
+  });
+
+  it("serves a baseline then an incremental context", async () => {
+    const { socket } = await connect(
+      "ses_context",
+      "http://127.0.0.1:5173/context",
+    );
+
+    const initial = once(socket, "message");
+
+    socket.send(
+      JSON.stringify({
+        op: "snapshot",
+        snapshot: contextSnapshot("ses_context", 2_000, {
+          dashboard: { projectCount: 0 },
+        }),
+      }),
+    );
+
+    await initial;
+
+    const baselineResponse = await fetch(
+      `${hub.url}/v1/sessions/ses_context/context?maxBytes=4096`,
+    );
+
+    const baseline = await baselineResponse.json();
+
+    expect(baseline.context.baseline).toBe(true);
+    expect(baseline.context.components[0].source.file).toBe("src/App.tsx");
+    expect(baseline.context.budget.maxBytes).toBe(4_096);
+
+    const event = envelope("ses_context", "trc_context", "state.changed", {
+      path: "dashboard.projectCount",
+      previous: 0,
+      current: 1,
+    });
+
+    const eventAck = once(socket, "message");
+
+    socket.send(JSON.stringify({ op: "event", event }));
+
+    await eventAck;
+
+    const changed = once(socket, "message");
+
+    socket.send(
+      JSON.stringify({
+        op: "snapshot",
+        snapshot: contextSnapshot("ses_context", 3_000, {
+          dashboard: { projectCount: 1 },
+        }),
+      }),
+    );
+
+    await changed;
+
+    const diffResponse = await fetch(
+      `${hub.url}/v1/sessions/ses_context/context?since=${baseline.context.cursor}`,
+    );
+
+    const diff = await diffResponse.json();
+
+    expect(diff.context.baseline).toBe(false);
+    expect(diff.context.since).toBe(baseline.context.cursor);
+    expect(diff.context.changes.state[0].path).toBe("dashboard.projectCount");
+    expect(diff.context.changes.events[0].seq).toBe(event.seq);
+
+    const unknownResponse = await fetch(
+      `${hub.url}/v1/sessions/ses_context/context?since=ctx_missing`,
+    );
+
+    const unknown = await unknownResponse.json();
+
+    expect(unknown.context.baseline).toBe(true);
+    expect(unknown.context.baselineReason).toBe("cursor_unavailable");
+
+    const smallResponse = await fetch(
+      `${hub.url}/v1/sessions/ses_context/context?maxBytes=1024`,
+    );
+
+    const small = await smallResponse.json();
+
+    expect(small.context.budget.usedBytes).toBeLessThanOrEqual(1_024);
+
+    expect(
+      Buffer.byteLength(JSON.stringify(small.context)),
+    ).toBeLessThanOrEqual(1_024);
+
+    const acknowledgements = [4_000, 5_000].map((capturedAt) => {
+      const ack = once(socket, "message");
+
+      socket.send(
+        JSON.stringify({
+          op: "snapshot",
+          snapshot: contextSnapshot("ses_context", capturedAt, {
+            dashboard: { projectCount: 1 },
+          }),
+        }),
+      );
+
+      return ack;
+    });
+
+    await Promise.all(acknowledgements);
+
+    const expiredResponse = await fetch(
+      `${hub.url}/v1/sessions/ses_context/context?since=${baseline.context.cursor}`,
+    );
+
+    const expired = await expiredResponse.json();
+
+    expect(expired.context.baseline).toBe(true);
+    expect(expired.context.baselineReason).toBe("cursor_unavailable");
+
+    const badResponse = await fetch(
+      `${hub.url}/v1/sessions/ses_context/context?maxBytes=10`,
+    );
+
+    expect(badResponse.status).toBe(400);
+
+    socket.close();
+  });
+
+  it("answers a null context before the first snapshot", async () => {
+    const { socket } = await connect(
+      "ses_context_empty",
+      "http://127.0.0.1:5173/empty",
+    );
+
+    const response = await fetch(
+      `${hub.url}/v1/sessions/ses_context_empty/context`,
+    ).then((res) => res.json());
+
+    expect(response.context).toBeNull();
 
     socket.close();
   });

@@ -1,0 +1,54 @@
+# 决策记录
+
+`Status` 是设计结论，`Implementation` 是 v0.1 落地到哪里。
+
+- **Accepted**：已决定，已实现。
+- **Proposed**：方向已同意，尚未构建。
+- **Deferred**：故意推迟。
+- **Blocked**：已决定，但环境阻止了实现。
+
+> 这是设计记录。当前代码实际交付的行为，以[用户指南](/zh/guide/what-is-veya)为准。
+
+## D —— 架构
+
+| ID    | 决策                                                                                                 | 状态     | 实现                          |
+| ----- | ---------------------------------------------------------------------------------------------------- | -------- | ----------------------------- |
+| D-001 | 九个包加两个应用；`@veya/protocol` 是唯一的跨边界契约                                                | Accepted | Done                          |
+| D-002 | 桌面应用就是运行时：它的 Chromium 渲染待开发产品                                                     | Accepted | 已构建，受 D-010 阻塞         |
+| D-003 | 不做 Chromium fork；使用 Electron 自带浏览器加 CDP                                                   | Accepted | Done                          |
+| D-004 | 不用 Playwright，也不用系统 Chrome；下载不可达，浏览器由应用拥有                                     | Accepted | Done                          |
+| D-005 | MCP 由应用在 `POST /mcp` 提供（Streamable HTTP，无状态）；`veya mcp` 是 stdio 桥                     | Accepted | Done                          |
+| D-006 | hub 和 MCP 只监听 `127.0.0.1`，无鉴权：本地开发工具                                                  | Accepted | Done                          |
+| D-007 | 只在开发构建中注入                                                                                   | Accepted | Done                          |
+| D-008 | 确定性信号优先；LLM 评审是之后独立的一层                                                             | Accepted | Done                          |
+| D-009 | 不用 `@vitejs/plugin-react`：Vite+ 内联 Vite，插件必须保持自包含                                     | Accepted | Done                          |
+| D-010 | 当前环境无法解析 Electron 主进程 API：`require("electron")` 返回包路径字符串，ESM named exports 缺失 | Blocked  | shell 可构建；`test/e2e` 为红 |
+
+## V —— 工具链
+
+| ID    | 决策                                                                                                                               | 状态     | 实现 |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------- | -------- | ---- |
+| V-010 | Vite+ 是工具链：一个 `vite.config.ts` 承载 fmt、lint、staged、run 和 test；`vp check` = Oxfmt + Oxlint + tsrs                      | Accepted | Done |
+| V-011 | 启用 landmines 规则并设置 `denyWarnings: true`；内置 Oxlint 限定在 correctness、suspicious 和 perf                                 | Accepted | Done |
+| V-012 | Node 直接运行 TypeScript；测试从 `vite-plus/test` 导入；不单独依赖 vitest                                                          | Accepted | Done |
+| V-013 | `test/`（单数）只放跨功能套件；单元测试与被测对象放在一起                                                                          | Accepted | Done |
+| V-014 | 对外文档是 VitePress 1.6 站点，内容来自 `docs/`：英文在根目录，中文在 `zh/`，内部计划排除，i18n parity 和生产构建纳入 `pnpm check` | Accepted | Done |
+
+## T —— 协议
+
+| ID    | 决策                                                                                        | 状态     | 实现 |
+| ----- | ------------------------------------------------------------------------------------------- | -------- | ---- |
+| T-001 | 每个事件一个 envelope：`seq`、`sessionId`、`traceId`、`spanId`、`source`、`type`、`payload` | Accepted | Done |
+| T-002 | `traceId` 把一次用户操作与它引发的每个请求、状态变化和组件连接起来                          | Accepted | Done |
+| T-003 | snapshot 中的组件用 `source: null` 表示未知，而不是缺分支；`R008` 报告它们                  | Accepted | Done |
+| T-004 | 不可序列化的状态会被安全处理（`Date`、`Map`、`Set`、循环引用），绝不抛出                    | Accepted | Done |
+| T-005 | 信号同时返回 pass 和 fail；只有失败项带证据                                                 | Accepted | Done |
+
+## 推迟
+
+- Scenario DSL 和故障注入。
+- 以人工评审校准的 LLM 视觉与 UX 评审。
+- 状态空间探索和回归生成。
+- Electron Web 运行时之外的桌面和移动运行时。
+- 应用打包、SQLite、OpenTelemetry 导出。
+- VitePress 2 稳定后升级。

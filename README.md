@@ -20,11 +20,11 @@ the result to any agent.
 | CDP client over an injectable target            | `@veya/cdp`         | done, 8 tests                    |
 | Sessions, evidence store, commands              | `@veya/hub`         | done, 6 tests                    |
 | Deterministic signals R001–R008                 | `@veya/signals`     | done, 8 tests                    |
-| Nine MCP tools over HTTP and stdio              | `@veya/mcp`         | done, 5 tests                    |
+| Nine MCP tools over Streamable HTTP             | `@veya/mcp`         | done, 5 tests                    |
 | Electron console, product window, MCP host      | `apps/desktop`      | built, Electron IPC blocked here |
 | Instrumented dashboard fixture                  | `apps/demo`         | done, 4 tests                    |
 
-`pnpm check` is green: formatting, lint, type check and 105 tests. `pnpm test:e2e` drives a real Electron app through the whole loop.
+`pnpm check` is green: formatting, lint, type check, the unit tests, the bilingual docs check and the docs build. `pnpm test:e2e` drives a real Electron app through the whole loop.
 
 ## Getting started
 
@@ -49,7 +49,9 @@ Point an MCP client at the running app:
 ```
 
 The tools are `veya_sessions`, `veya_inspect`, `veya_state`, `veya_events`, `veya_trace`,
-`veya_signals`, `veya_screenshot`, `veya_perform` and `veya_navigate`.
+`veya_signals`, `veya_screenshot`, `veya_perform` and `veya_navigate`. The app serves MCP
+over HTTP; `@veya/mcp` also exports `serveMcpStdio` for embedders, but no CLI wraps it in
+this checkout.
 
 ## The loop
 
@@ -77,8 +79,26 @@ click in the product
    artefact that proves it.
 5. **Closed loop.** Find, locate, fix, re-run, verify.
 
+## Documentation site
+
+The public docs are VitePress pages in `docs/`: English at the root, Simplified Chinese
+under `docs/zh/`.
+
+```bash
+pnpm docs:dev       # http://127.0.0.1:5175
+pnpm docs:build     # static site in docs/.vitepress/dist
+pnpm docs:preview   # serve the production build
+```
+
+`pnpm check` runs the English/Chinese parity test and the production docs build, so a
+missing translation or a dead link fails the check. `.github/workflows/docs.yml` builds
+and deploys the site to GitHub Pages on pushes to `release`; set the Pages source to
+GitHub Actions.
+
 ## Documentation
 
+- `docs/index.md` — the documentation home (English; Chinese at `docs/zh/index.md`)
+- `docs/guide/` — the user guide (English; Chinese under `docs/zh/guide/`)
 - `docs/rfc/0001-app-as-runtime.md` — why the app owns the runtime
 - `docs/protocol.md` — the wire protocol, checked against the schemas in tests
 - `docs/decisions.md` — the decision log, including what is deferred

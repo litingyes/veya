@@ -1,0 +1,91 @@
+---
+title: What is Veya?
+description: An agent development environment where the running application is the subject, and every finding carries evidence.
+---
+
+# What is Veya?
+
+Veya is an **agent development environment**: the runtime an agent uses to understand, experience, evaluate and improve the software it is writing.
+
+An agent that wrote a screen can still be unable to answer basic questions about it:
+
+- What is this component for?
+- What state is it in, and what put it there?
+- Which request feeds it?
+- Why did it stay in a loading state?
+- Which file should I change?
+
+A screenshot carries pixels. A source tree carries intent. Neither carries what the product actually did. Veya closes that gap by making the running application the subject.
+
+## The three gaps
+
+1. **Intent.** A screenshot does not say what a screen was supposed to do.
+2. **Diagnosis.** A failed state does not say which component, request, state transition or source line produced it.
+3. **Verification.** After a change, did the product actually behave differently?
+
+Veya answers all three in one environment because the app hosts the browser, the evidence store, the signal rules and the agent interface.
+
+## What runs where
+
+| Surface         | Package or app                                      | What it does                                                                                                     |
+| --------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Desktop app     | `apps/desktop`                                      | Hosts the product window, console, hub, MCP endpoint and the CDP connection.                                     |
+| Runtime SDK     | `@veya/runtime`, `@veya/react`, `@veya/vite-plugin` | Development-only sensors inside the page: components, state, interactions, network, errors and source locations. |
+| Agent interface | `@veya/mcp`                                         | Nine MCP tools over Streamable HTTP at `http://127.0.0.1:7317/mcp`.                                              |
+| Quality         | `@veya/signals`                                     | Deterministic rules R001–R008 with evidence.                                                                     |
+
+The product window is a real Chromium window owned by the app. CDP reports what the page is; the runtime SDK reports what the page means. The hub joins both channels into one session.
+
+## The loop
+
+```text
+click in the product
+  → interaction.started        runtime, with a trace id
+  → network.request.completed  runtime, status and duration
+  → state.changed              runtime, only the keys that moved
+  → snapshot                   component tree with source locations
+        ↓
+   hub evidence store (JSONL + artefacts)
+        ↓
+   signals R001–R008 (deterministic, evidence attached)
+        ↓
+   MCP → the agent reads the chain and edits the source
+```
+
+A trace is every event sharing a `traceId`, ordered by sequence. It is the causal chain an agent reads when it asks why the product did something.
+
+## Who it is for
+
+- **Developers running coding agents** who are tired of an agent declaring a UI finished from a screenshot.
+- **Agent tooling authors** who need a stable runtime protocol instead of reverse engineering a browser.
+- **Teams** who want deterministic, evidence-backed product checks in the same loop as code generation.
+
+## What v0.1 does
+
+- Registers an instrumented Vite + React app as a session.
+- Reports components with source locations, business state, interactions, network, errors and diagnostics.
+- Captures CDP evidence: screenshots, geometry, accessibility names and viewport probes.
+- Stores events and artefacts, and evaluates R001–R008.
+- Exposes nine MCP tools over HTTP.
+- Renders a console with session, timeline, components, agent context and signals.
+
+## What v0.1 does not do
+
+- It is not a Chromium fork and does not drive your everyday browser profile.
+- Only Vite + React apps with the plugin create a session in v0.1. A page without the runtime can load in the product window, but it has no component tree, state, events or source mapping to inspect.
+- There is no LLM visual or UX judge. Signals are deterministic; judgement is a later, separate layer.
+- There is no scenario DSL, fault injection or state-space exploration yet.
+- There is no packaged, signed desktop build and no published npm package.
+- There is no shipped CLI in this checkout. The app is the entry point; MCP is the agent interface.
+- There is no Fast Refresh: Vite+ inlines Vite, so `@vitejs/plugin-react` cannot resolve against it and the Veya plugin stays self-contained. Saving a file reloads the page.
+
+::: info Design records and shipped behaviour
+The [design documents](/rfc/0001-app-as-runtime) record the architecture and the decisions behind it. The user guide describes what the current code actually does. When they differ, treat this guide as the behaviour reference and the decision log as the design record.
+:::
+
+## Next
+
+- [Get the demo running](/guide/getting-started)
+- [Instrument your own app](/guide/instrument-your-app)
+- [Connect an agent over MCP](/guide/mcp)
+- [Read the runtime protocol](/protocol)

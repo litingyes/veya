@@ -13,6 +13,7 @@
 - [x] Signals R001–R008
 - [x] Nine MCP tools over HTTP and stdio
 - [x] Electron console and product window (shell builds; see D-010)
+- [x] Public documentation site in English and Simplified Chinese
 - [ ] Acceptance suite green against a live Electron app
 
 ## M1 — Context compilation

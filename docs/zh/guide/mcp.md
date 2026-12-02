@@ -1,0 +1,232 @@
+---
+title: 面向 Agent 的 MCP
+description: 把 MCP 客户端连接到运行中的应用，并使用九个 Veya 工具。
+---
+
+# 面向 Agent 的 MCP
+
+运行中的 Veya 应用通过 Streamable HTTP 提供 MCP：
+
+```text
+http://127.0.0.1:7317/mcp
+```
+
+端点是无状态的：每个请求都会在同一个 live hub 上创建一个新的 MCP server。没有鉴权，hub 只监听本机。
+
+## 客户端配置
+
+```json
+{
+  "mcpServers": {
+    "veya": {
+      "url": "http://127.0.0.1:7317/mcp"
+    }
+  }
+}
+```
+
+有些客户端把传输类型写成 `"http"` 或 `"streamable-http"`，而不是从 URL 推断。按客户端文档来写；端点本身不变。
+
+如果修改了 `VEYA_HUB_PORT`，URL 也要同步修改。
+
+## Session 选择
+
+每个读取 session 的工具都接受可选的 `sessionId`。不传时，工具使用最新的、没有被替换的 session。通常就是产品窗口当前打开的页面。
+
+需要明确选择 session 时，先调用 `veya_sessions`，例如比较刷新前后的页面。
+
+## 工具
+
+| 工具              | 参数                                                | 返回                                                                                                 |
+| ----------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `veya_sessions`   | 无                                                  | session 摘要：id、URL、route、mode、开始时间、事件数、通道和替换 id。                                |
+| `veya_inspect`    | `sessionId?`、`depth?`                              | 语义 snapshot：协议版本、session、URL 与 route、viewport、组件树、业务状态、diagnostics 和通道状态。 |
+| `veya_state`      | `sessionId?`、`path?`                               | 整个状态 map，或一个点路径，例如 `dashboard.projectCount`。                                          |
+| `veya_events`     | `sessionId?`、`since?`、`type?`、`trace?`、`limit?` | 已记录事件，新的在后。默认 limit 200，最大 1000。                                                    |
+| `veya_trace`      | `sessionId?`、`traceId`                             | 共享该 trace id 的全部事件，按 sequence 排序。                                                       |
+| `veya_signals`    | `sessionId?`、`viewport?`                           | 评估后的 R001–R008 信号。传 viewport 会先做布局和无障碍探测。                                        |
+| `veya_screenshot` | `sessionId?`、`fullPage?`                           | 产品窗口 PNG 的 `{ artifactId, url }`。                                                              |
+| `veya_perform`    | `sessionId?`、`target`、`expect?`、`timeoutMs?`     | action result：`ok`、`action`、`traceId`、观察到的事件、状态变化、证据，以及未满足期望时的错误。     |
+| `veya_navigate`   | `sessionId?`、`url`                                 | action result。产品窗口加载该 URL。                                                                  |
+
+### `veya_inspect`
+
+`depth` 限制组件树深度。`1` 只返回根组件，不带 children。省略时返回完整树。
+
+snapshot 是页面对自己的描述，不是 DOM dump。`source: null` 是事实：构建从未标注该组件。
+
+### `veya_events` 与 `veya_trace`
+
+`veya_events` 返回证据流。可以按事件类型、trace id、sequence 或数量过滤：
+
+```json
+{
+  "tool": "veya_events",
+  "arguments": {
+    "type": "network.request.completed",
+    "limit": 50
+  }
+}
+```
+
+`veya_trace` 是聚焦视图：一次用户操作以及它引发的全部事件。
+
+```json
+{
+  "tool": "veya_trace",
+  "arguments": {
+    "traceId": "trc_01JABCDEF"
+  }
+}
+```
+
+### `veya_signals`
+
+不传 `viewport` 时，规则评估已经采集的证据。传 viewport 时，Electron host 会调整产品窗口尺寸，探测横向溢出和无障碍名称，页面横向滚动时截图，然后再评估规则。
+
+```json
+{
+  "tool": "veya_signals",
+  "arguments": {
+    "viewport": { "width": 390, "height": 844 }
+  }
+}
+```
+
+每条规则需要什么，见[信号](/zh/guide/signals)。
+
+### `veya_screenshot`
+
+```json
+{
+  "tool": "veya_screenshot",
+  "arguments": { "sessionId": "ses_01JABCDEF" }
+}
+```
+
+结果包含 artifact id 和 URL，例如 `http://127.0.0.1:7317/v1/artifacts/shot_1`。内置 host 会截取整页；`fullPage` 由 schema 接受，预留给更细的 host 控制。
+
+独立 hub 没有可截图的窗口，会返回 host 错误。
+
+### `veya_perform`
+
+`veya_perform` 点击语义目标，然后等待预期的事件和状态。点击生效不等于行为正确。
+
+```json
+{
+  "tool": "veya_perform",
+  "arguments": {
+    "target": "dialog.confirm",
+    "expect": {
+      "events": ["network.request.completed", "state.changed"],
+      "state": { "dashboard.projectCount": 1 }
+    },
+    "timeoutMs": 5000
+  }
+}
+```
+
+成功结果：
+
+```json
+{
+  "ok": true,
+  "action": {
+    "kind": "perform",
+    "target": "dialog.confirm",
+    "expect": {
+      "events": ["network.request.completed", "state.changed"],
+      "state": { "dashboard.projectCount": 1 }
+    },
+    "timeoutMs": 5000
+  },
+  "traceId": "trc_01JABCDEF",
+  "observed": [],
+  "stateChanges": []
+}
+```
+
+期望失败：
+
+```json
+{
+  "ok": false,
+  "action": {
+    "kind": "perform",
+    "target": "dialog.confirm",
+    "expect": { "events": ["signal.raised"] },
+    "timeoutMs": 800
+  },
+  "traceId": "trc_01JABCDEF",
+  "observed": [],
+  "stateChanges": [],
+  "error": {
+    "code": "expectation_timeout",
+    "message": "Expected event:signal.raised but never observed it",
+    "missing": ["event:signal.raised"]
+  }
+}
+```
+
+这些示例缩短了 `observed` 和 `stateChanges`。`observed` 包含期望解析时该 trace 中的事件；完整 trace 仍可通过 `veya_trace` 读取。
+
+默认超时 5 秒，schema 最大值 60 秒。
+
+`target` 可以是 `project.create` 这样的语义 id，也可以是 `[data-veya-id="project.create"]` 这样的 CSS 选择器。运行时先点语义元素；Electron host 再回退到 CDP 点击。
+
+### `veya_navigate`
+
+```json
+{
+  "tool": "veya_navigate",
+  "arguments": {
+    "url": "http://127.0.0.1:5173/settings"
+  }
+}
+```
+
+这会让产品窗口加载 URL，并创建一个新 session。
+
+## HTTP 表面
+
+MCP 端点是 Agent 接口。同一个 hub 也通过 HTTP 暴露证据，供不能使用 MCP 的客户端读取：
+
+| 路由                               | 方法      | 用途                                                                    |
+| ---------------------------------- | --------- | ----------------------------------------------------------------------- |
+| `/v1/health`                       | GET       | 健康状态、协议版本和 session 数。                                       |
+| `/v1/sessions`                     | GET       | session 摘要。                                                          |
+| `/v1/sessions/:id`                 | GET       | session、snapshot 和替换 id。                                           |
+| `/v1/sessions/:id/events`          | GET       | 事件；支持 `since`、`type`、`trace`、`limit`。                          |
+| `/v1/sessions/:id/traces/:traceId` | GET       | 一条 trace，按 sequence 排序。                                          |
+| `/v1/sessions/:id/signals`         | GET、POST | 评估信号；POST 接受 `{ "viewport": { "width": 390, "height": 844 } }`。 |
+| `/v1/sessions/:id/commands`        | POST      | 执行 command：`{ "command": { ... } }`。                                |
+| `/v1/sessions/:id/stream`          | GET       | 该 session 的 server-sent 更新。                                        |
+| `/v1/artifacts/:id`                | GET       | PNG 产物，例如截图。                                                    |
+| `/mcp`                             | POST      | MCP Streamable HTTP。                                                   |
+| `/v1/runtime`                      | WebSocket | 页面内运行时通道。                                                      |
+
+Command 和协议里的形状一致：`navigate`、`click`、`resize`、`screenshot` 或 `perform`，可带 `target`、`value`、`expect` 和 `timeoutMs`。
+
+## 错误
+
+| 错误码                | 含义                                                                         |
+| --------------------- | ---------------------------------------------------------------------------- |
+| `expectation_timeout` | 点击发生了，但预期的事件或状态一直没出现。`missing` 列出没看到的内容。       |
+| `action_unavailable`  | 找不到目标，或无法点击。                                                     |
+| `target_required`     | command 需要 target。                                                        |
+| `host_unavailable`    | 操作需要 Electron 产品窗口（例如 navigate 或 screenshot），但当前 hub 没有。 |
+
+需要 session 但一个都没有时，工具会返回普通错误：`No Veya session is connected. Open the app window first.`
+
+## 限制
+
+- 这个 checkout 里 MCP 只有 HTTP。`@veya/mcp` 为嵌入者导出 `serveMcpStdio`，但 v0.1 没有 shipped CLI 包装。
+- 端点在本机且无鉴权。不要暴露它。
+- 截图和 viewport 探测需要 Electron host。独立 hub 仍然可以提供 session、事件、snapshot 和信号。
+- 默认 session 是最新的、未被替换的 session；不想要它时显式传 `sessionId`。
+
+## 下一步
+
+- [信号](/zh/guide/signals)
+- [运行时协议](/zh/protocol)
+- [故障排查](/zh/guide/troubleshooting)

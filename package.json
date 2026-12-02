@@ -9,11 +9,14 @@
     "prepare": "vp config --no-agent",
     "dev": "pnpm --filter @veya/desktop dev",
     "dev:demo": "vp -C apps/demo dev",
-    "test": "vp test run packages apps",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs",
+    "test": "vp test run packages apps test/docs",
     "test:e2e": "vp test run test/e2e --hookTimeout=90000 --testTimeout=30000",
     "typecheck": "vp check --no-fmt --no-lint",
     "format": "vp fmt",
-    "check": "vp check && vp test run packages apps"
+    "check": "vp check && pnpm test && pnpm docs:build"
   },
   "devDependencies": {
     "@interfere/landmines": "^0.4.0",
@@ -25,7 +28,8 @@
     "jsdom": "^31.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "vite-plus": "^1.8.0"
+    "vite-plus": "^1.8.0",
+    "vitepress": "^1.6.4"
   },
   "engines": {
     "node": ">=26"

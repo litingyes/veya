@@ -24,12 +24,13 @@
 
 ## V — Toolchain
 
-| ID    | Decision                                                                                                               | Status   | Implementation |
-| ----- | ---------------------------------------------------------------------------------------------------------------------- | -------- | -------------- |
-| V-010 | Vite+ is the toolchain: one `vite.config.ts` holds fmt, lint, staged, run and test; `vp check` = Oxfmt + Oxlint + tsrs | Accepted | Done           |
-| V-011 | landmines rules enabled with `denyWarnings: true`; built-in Oxlint limited to correctness, suspicious and perf         | Accepted | Done           |
-| V-012 | Node runs the TypeScript directly; tests import from `vite-plus/test`; no separate vitest dependency                   | Accepted | Done           |
-| V-013 | `test/` (singular) holds cross-functional suites only; unit tests live beside their subject                            | Accepted | Done           |
+| ID    | Decision                                                                                                                                                                                          | Status   | Implementation |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------- |
+| V-010 | Vite+ is the toolchain: one `vite.config.ts` holds fmt, lint, staged, run and test; `vp check` = Oxfmt + Oxlint + tsrs                                                                            | Accepted | Done           |
+| V-011 | landmines rules enabled with `denyWarnings: true`; built-in Oxlint limited to correctness, suspicious and perf                                                                                    | Accepted | Done           |
+| V-012 | Node runs the TypeScript directly; tests import from `vite-plus/test`; no separate vitest dependency                                                                                              | Accepted | Done           |
+| V-013 | `test/` (singular) holds cross-functional suites only; unit tests live beside their subject                                                                                                       | Accepted | Done           |
+| V-014 | The public docs are a VitePress 1.6 site generated from `docs/`: English at the root, Chinese under `zh/`, internal plans excluded, and i18n parity plus the production build run in `pnpm check` | Accepted | Done           |
 
 ## T — Protocol
 
@@ -48,3 +49,4 @@
 - State-space exploration and regression generation.
 - Desktop and mobile runtimes beyond the Electron web runtime.
 - Packaging the app, SQLite, OpenTelemetry export.
+- Upgrading to VitePress 2 after a stable release.

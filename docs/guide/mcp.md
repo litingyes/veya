@@ -1,0 +1,232 @@
+---
+title: MCP for agents
+description: Connect an MCP client to the running app and use the nine Veya tools.
+---
+
+# MCP for agents
+
+The running Veya app serves MCP over Streamable HTTP:
+
+```text
+http://127.0.0.1:7317/mcp
+```
+
+The endpoint is stateless: every request creates a fresh MCP server over the same live hub. There is no authentication and the hub listens on localhost only.
+
+## Client configuration
+
+```json
+{
+  "mcpServers": {
+    "veya": {
+      "url": "http://127.0.0.1:7317/mcp"
+    }
+  }
+}
+```
+
+Some clients call the transport `"http"` or `"streamable-http"` instead of inferring it from the URL. Use the client's documented shape; the endpoint does not change.
+
+If you change `VEYA_HUB_PORT`, change the URL to match.
+
+## Session selection
+
+Every tool that reads a session accepts an optional `sessionId`. Without one, the tool uses the newest session that has not been replaced. That is usually the page currently open in the product window.
+
+Call `veya_sessions` first when you need to choose a session explicitly, for example before comparing a reload against the previous page.
+
+## Tools
+
+| Tool              | Arguments                                           | Returns                                                                                                                                    |
+| ----------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `veya_sessions`   | none                                                | Session summaries: id, URL, route, mode, start time, event count, channels and replacement id.                                             |
+| `veya_inspect`    | `sessionId?`, `depth?`                              | The semantic snapshot: protocol version, session, URL and route, viewport, component tree, business state, diagnostics and channel status. |
+| `veya_state`      | `sessionId?`, `path?`                               | The whole state map, or one dotted path such as `dashboard.projectCount`.                                                                  |
+| `veya_events`     | `sessionId?`, `since?`, `type?`, `trace?`, `limit?` | Recorded events, newest last. Default limit is 200; maximum is 1000.                                                                       |
+| `veya_trace`      | `sessionId?`, `traceId`                             | Every event sharing the trace id, ordered by sequence.                                                                                     |
+| `veya_signals`    | `sessionId?`, `viewport?`                           | Evaluated R001–R008 signals. A viewport triggers a layout and accessibility probe before evaluation.                                       |
+| `veya_screenshot` | `sessionId?`, `fullPage?`                           | `{ artifactId, url }` for a PNG of the product window.                                                                                     |
+| `veya_perform`    | `sessionId?`, `target`, `expect?`, `timeoutMs?`     | An action result: `ok`, `action`, `traceId`, observed events, state changes, evidence and an error when the expectation was not met.       |
+| `veya_navigate`   | `sessionId?`, `url`                                 | An action result. The product window loads the URL.                                                                                        |
+
+### `veya_inspect`
+
+`depth` limits the component tree. A depth of `1` returns only the root components without children. Omit it for the full tree.
+
+The snapshot is what the page says about itself, not a DOM dump. `source: null` is a fact: the build never annotated that component.
+
+### `veya_events` and `veya_trace`
+
+`veya_events` returns the evidence stream. Filter by event type, trace id, sequence or a limit:
+
+```json
+{
+  "tool": "veya_events",
+  "arguments": {
+    "type": "network.request.completed",
+    "limit": 50
+  }
+}
+```
+
+`veya_trace` is the focused view: one user action and everything it caused.
+
+```json
+{
+  "tool": "veya_trace",
+  "arguments": {
+    "traceId": "trc_01JABCDEF"
+  }
+}
+```
+
+### `veya_signals`
+
+Without `viewport`, the rules evaluate the evidence already captured. With a viewport, the Electron host resizes the product window, probes overflow and accessible names, captures a screenshot when the page scrolls horizontally, and then evaluates the rules.
+
+```json
+{
+  "tool": "veya_signals",
+  "arguments": {
+    "viewport": { "width": 390, "height": 844 }
+  }
+}
+```
+
+See [Signals](/guide/signals) for what each rule needs.
+
+### `veya_screenshot`
+
+```json
+{
+  "tool": "veya_screenshot",
+  "arguments": { "sessionId": "ses_01JABCDEF" }
+}
+```
+
+The result contains an artifact id and a URL such as `http://127.0.0.1:7317/v1/artifacts/shot_1`. The bundled host captures the full page; `fullPage` is accepted by the schema and is reserved for finer host control.
+
+A standalone hub has no window to capture and answers with a host error.
+
+### `veya_perform`
+
+`veya_perform` clicks a semantic target and then waits for the expected events and state. A click that lands is not a behaviour that worked.
+
+```json
+{
+  "tool": "veya_perform",
+  "arguments": {
+    "target": "dialog.confirm",
+    "expect": {
+      "events": ["network.request.completed", "state.changed"],
+      "state": { "dashboard.projectCount": 1 }
+    },
+    "timeoutMs": 5000
+  }
+}
+```
+
+A successful result:
+
+```json
+{
+  "ok": true,
+  "action": {
+    "kind": "perform",
+    "target": "dialog.confirm",
+    "expect": {
+      "events": ["network.request.completed", "state.changed"],
+      "state": { "dashboard.projectCount": 1 }
+    },
+    "timeoutMs": 5000
+  },
+  "traceId": "trc_01JABCDEF",
+  "observed": [],
+  "stateChanges": []
+}
+```
+
+A failed expectation:
+
+```json
+{
+  "ok": false,
+  "action": {
+    "kind": "perform",
+    "target": "dialog.confirm",
+    "expect": { "events": ["signal.raised"] },
+    "timeoutMs": 800
+  },
+  "traceId": "trc_01JABCDEF",
+  "observed": [],
+  "stateChanges": [],
+  "error": {
+    "code": "expectation_timeout",
+    "message": "Expected event:signal.raised but never observed it",
+    "missing": ["event:signal.raised"]
+  }
+}
+```
+
+`observed` and `stateChanges` are shortened in these examples. `observed` contains the events in the trace at the time the expectation resolved; the full trace is still available through `veya_trace`.
+
+The default timeout is 5 seconds. The schema maximum is 60 seconds.
+
+`target` is a semantic id such as `project.create` or a CSS selector such as `[data-veya-id="project.create"]`. The runtime clicks the semantic element first; the Electron host falls back to a CDP click.
+
+### `veya_navigate`
+
+```json
+{
+  "tool": "veya_navigate",
+  "arguments": {
+    "url": "http://127.0.0.1:5173/settings"
+  }
+}
+```
+
+This loads a URL in the product window and creates a new session.
+
+## HTTP surface
+
+The MCP endpoint is the agent interface. The same hub also exposes its evidence over HTTP for clients that cannot speak MCP:
+
+| Route                              | Method    | Purpose                                                                           |
+| ---------------------------------- | --------- | --------------------------------------------------------------------------------- |
+| `/v1/health`                       | GET       | Health, protocol version and session count.                                       |
+| `/v1/sessions`                     | GET       | Session summaries.                                                                |
+| `/v1/sessions/:id`                 | GET       | Session, snapshot and replacement id.                                             |
+| `/v1/sessions/:id/events`          | GET       | Events; supports `since`, `type`, `trace` and `limit`.                            |
+| `/v1/sessions/:id/traces/:traceId` | GET       | One trace, ordered by sequence.                                                   |
+| `/v1/sessions/:id/signals`         | GET, POST | Evaluate signals; POST accepts `{ "viewport": { "width": 390, "height": 844 } }`. |
+| `/v1/sessions/:id/commands`        | POST      | Run a command: `{ "command": { ... } }`.                                          |
+| `/v1/sessions/:id/stream`          | GET       | Server-sent updates for a session.                                                |
+| `/v1/artifacts/:id`                | GET       | PNG artefacts such as screenshots.                                                |
+| `/mcp`                             | POST      | MCP Streamable HTTP.                                                              |
+| `/v1/runtime`                      | WebSocket | The in-page runtime channel.                                                      |
+
+Commands have the same shape as the protocol: `navigate`, `click`, `resize`, `screenshot` or `perform`, with optional `target`, `value`, `expect` and `timeoutMs`.
+
+## Errors
+
+| Code                  | Meaning                                                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `expectation_timeout` | The click happened, but the expected events or state never appeared. `missing` lists what was not seen.     |
+| `action_unavailable`  | The target could not be found or clicked.                                                                   |
+| `target_required`     | The command needs a target.                                                                                 |
+| `host_unavailable`    | The operation needs the Electron product window, for example navigate or screenshot, and this hub has none. |
+
+A tool that needs a session and has none answers with a plain error: `No Veya session is connected. Open the app window first.`
+
+## Limits
+
+- MCP is HTTP only in this checkout. `@veya/mcp` exports `serveMcpStdio` for embedders, but no CLI wrapper ships in v0.1.
+- The endpoint is local and unauthenticated. Do not expose it.
+- Screenshots and viewport probes need the Electron host. A standalone hub can still serve sessions, events, snapshots and signals.
+- The default session is the newest non-replaced session; pass `sessionId` when that is not what you want.
+
+## Next
+
+- [Signals](/guide/signals)
+- [Runtime protocol](/protocol)
+- [Troubleshooting](/guide/troubleshooting)

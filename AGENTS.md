@@ -12,12 +12,15 @@ rules and the agent interface.
 
 ```bash
 pnpm install              # vp config installs the git hooks
-pnpm check                # vp check (fmt, lint, typecheck) and vp test
-pnpm test                 # vp test run packages apps
+pnpm check                # vp check, unit + docs tests, then the docs build
+pnpm test                 # package tests plus the docs i18n check
 pnpm test:e2e             # real Electron, demo dev server, 73xx hub; ~15s
 pnpm typecheck            # vp check --no-fmt --no-lint
 pnpm dev                  # the environment: hub, MCP, product and console windows
 pnpm dev:demo             # the instrumented dashboard on 127.0.0.1:5173 (any order)
+pnpm docs:dev             # the public docs on 127.0.0.1:5175
+pnpm docs:build           # static docs in docs/.vitepress/dist
+pnpm docs:preview         # serve the production docs build
 ```
 
 Vite+ owns the toolchain: one `vite.config.ts` holds `fmt`, `lint`, `staged`, `run` and
@@ -36,8 +39,15 @@ not optional: the pre-commit hook runs `vp staged`.
   under 20 source files, tests beside their subject, and no `scripts/` directories.
 - **No prose comments.** TSDoc on exported API in `packages/` only; rationale goes in
   `docs/decisions.md`.
-- **Do not edit `docs/protocol.md` without the schemas.** A test couples the document to
-  `EVENT_TYPES` and `SIGNAL_RULE_IDS`.
+- **Do not edit `docs/protocol.md` without the schemas.** A test couples the English and
+  Chinese protocol pages to `EVENT_TYPES` and `SIGNAL_RULE_IDS`.
+- **Keep the docs bilingual.** English lives in `docs/`, Simplified Chinese in `docs/zh/`
+  at the same relative path. `test/docs/i18n.test.ts` fails on a missing or orphan page.
+- **Update user-visible docs in the same change.** A behaviour or design change updates the
+  relevant guide in both languages; the user guide describes shipped behaviour, while
+  Roadmap and Deferred hold everything else.
+- **Internal plans stay out of the site.** `docs/plans/` is excluded by `srcExclude` and is
+  not translated.
 - **Update the decision log with the code.** A deferred or changed decision belongs in
   `docs/decisions.md` in the same change.
 

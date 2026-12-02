@@ -1,0 +1,64 @@
+---
+title: 控制台
+description: 读取实时 session、时间线、组件、Agent 上下文和信号。
+---
+
+# 控制台
+
+Veya 应用会打开两个窗口：
+
+- **产品窗口**：待开发页面。它是主体。
+- **控制台**：hub 对该页面观察结果的只读视图。
+
+控制台给人看闭环用，不是操作面板。操作由 Agent 通过 MCP 发起，或者走 HTTP command API。
+
+## 面板
+
+| 面板          | 显示内容                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| Session       | 当前活跃 session 的路由、runtime 与 CDP 通道状态、viewport 和事件数。                                  |
+| Timeline      | 最近 12 个事件，新的在前，带事件类型和 trace id。                                                      |
+| Components    | 运行时上报的根组件列表，显示 `name` 或 `type` 以及 `source:line`。`no source` 表示构建没有标注该组件。 |
+| Agent context | route、通道状态、组件数、业务状态和 diagnostics 的紧凑 JSON。                                          |
+| Signals       | 只显示失败的信号，带严重级别、规则、摘要和修复提示。                                                   |
+
+控制台每秒轮询一次 hub，选择最新的、没有被替换的 session。控制台比产品慢最多一秒是正常的。
+
+## 读一个 session
+
+1. **Session** 告诉你白盒通道是否开启、已有多少事件。v0.1 里没有运行时的页面不会创建 session，所以控制台没有内容可显示。
+2. **Timeline** 告诉你发生了什么。在产品里点击一个控件，看 `interaction.started` 到达，随后同一 trace 里出现请求或 `state.changed`。
+3. **Components** 告诉你页面如何描述自己。源码位置是构建标注出来的文件和行号。显示 `no source` 时，先按 [R008](/zh/guide/signals) 处理，不要猜。
+4. **Agent context** 就是 Agent 从 `veya_inspect` 得到的证据，裁剪到能放进面板的程度。可以在这里确认你期望的状态是否真的上报了。
+5. **Signals** 只显示失败项。面板显示没有确定性 finding，表示规则通过，不表示产品一定没问题。
+
+## Session 与刷新
+
+每次页面加载都会创建一个 session。同一 URL 出现更新的 session 时，hub 会把旧 session 标记为 `replacedBy`，并把 `session.replaced` 事件写入新 session。控制台跟随最新的、未被替换的 session。
+
+因此刷新会开始一条新的时间线。如果需要旧证据，在刷新前按 session id 查询，或者保留 `.veya/` 下的 JSONL 存储。
+
+## CDP 与 DevTools
+
+产品窗口同时通过 Chrome DevTools Protocol 驱动：截图、输入分发、几何、无障碍名称和 viewport 探测。在产品窗口打开 DevTools 可能会把 debugger session 从应用手里拿走。
+
+这时运行时提供的页面证据仍会继续流动，但依赖 CDP 的操作可能失败。客户端会在下一次命令时重新 attach；如果截图或 viewport 探测失败，关闭 DevTools 后重试。v0.1 不会在控制台里单独显示 `cdp.detached` 事件，所以把 CDP 失败当作操作提示，而不是时间线条目。
+
+## 应该在哪里操作
+
+- 用 [MCP 工具](/zh/guide/mcp)检查、追踪、评估、截图、执行和导航。
+- 客户端不支持 MCP 时，用 HTTP command 端点：
+
+```bash
+curl -s http://127.0.0.1:7317/v1/sessions/<sessionId>/commands \
+  -H 'content-type: application/json' \
+  -d '{"command":{"kind":"click","target":"project.create"}}'
+```
+
+控制台会在下一次轮询时显示这些操作的结果。
+
+## 下一步
+
+- [信号](/zh/guide/signals)
+- [面向 Agent 的 MCP](/zh/guide/mcp)
+- [故障排查](/zh/guide/troubleshooting)

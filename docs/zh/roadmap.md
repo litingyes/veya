@@ -1,0 +1,36 @@
+# 路线图
+
+## M0 —— 初始化（当前里程碑）
+
+- [x] Vite+ 工具链：一个配置、hooks、staged 检查和 landmines 规则
+- [x] `@veya/protocol`，文档参考由测试约束
+- [x] 页面内传感器：trace、组件、网络、错误、状态、传输
+- [x] React 边界、状态桥和错误边界
+- [x] Vite 插件：运行时注入和 JSX 源码标注
+- [x] 带植入缺陷的接入版 dashboard
+- [x] 基于可注入 target 的 CDP 客户端
+- [x] Hub：session、证据存储、SSE、带期望的 command
+- [x] 信号 R001–R008
+- [x] 九个 MCP 工具，支持 HTTP 和 stdio
+- [x] Electron 控制台和产品窗口（shell 可构建；见 D-010）
+- [x] 英文与简体中文对外文档站
+- [ ] 针对真实 Electron 应用的验收套件全绿
+
+## M1 —— 上下文编译
+
+- 用增量上下文 diff 替代完整 snapshot。
+- 有预算的上下文：Agent 默认拿到什么，以及如何请求更多。
+- 带独立 profile 的 Agent 窗口，与人类窗口分开。
+- `perform` 的期望表达为小型声明式步骤列表。
+
+## M2 —— 判断
+
+- 与参考设计做视觉比较，带 tokens 和 computed CSS。
+- 任务模拟式 UX 评审，记录为证据而不是分数。
+- Scenario DSL，编译成协议里的 command。
+
+## M3 —— 探索
+
+- 通过 CDP 做故障注入：延迟、500、空数据和超大响应。
+- 状态空间探索，覆盖组件状态。
+- 从探索结果生成回归套件。

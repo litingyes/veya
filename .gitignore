@@ -5,6 +5,8 @@ node_modules/
 .npm-cache/
 dist/
 dist-electron/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
 .vite-hooks/_
 *.log
 .DS_Store

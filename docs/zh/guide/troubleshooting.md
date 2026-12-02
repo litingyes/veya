@@ -1,0 +1,175 @@
+---
+title: 故障排查
+description: 处理端口、session、接入、CDP 和 MCP 的常见问题。
+---
+
+# 故障排查
+
+第一条规则最重要：**应用必须在运行**。hub、MCP 端点和证据存储都在 Electron 进程里。没有应用，CLI 或 MCP 客户端无法检查产品。
+
+## 应用没有运行
+
+症状：
+
+- MCP 客户端连不上 `127.0.0.1:7317`。
+- 控制台是空的。
+- command 返回没有连接 session。
+
+处理：
+
+```bash
+pnpm dev
+```
+
+等待 `veya:ready`。如果进程退出，查看 `veya:error` 行。应用会明确打印这一行，而不是挂起。
+
+## 端口被占用
+
+| 端口   | 归属                            |
+| ------ | ------------------------------- |
+| `5173` | 待开发应用（`pnpm dev:demo`）。 |
+| `5174` | 控制台 dev server。             |
+| `7317` | hub 和 MCP 端点。               |
+| `5175` | 本文档站（`pnpm docs:dev`）。   |
+
+如果 `7317` 被占用，给应用和 MCP 客户端一起换端口：
+
+```bash
+VEYA_HUB_PORT=7417 pnpm dev
+```
+
+MCP URL 变成 `http://127.0.0.1:7417/mcp`。控制台内置的 hub URL 固定为 `7317`，所以 v0.1 的控制台面板不会跟随自定义端口，但 MCP 端点会。
+
+如果 `5173` 被占用，demo 会因为 `strictPort` 启动失败。停掉占用的进程，或者同时修改 demo 端口和 `VEYA_TARGET`。
+
+## Electron 安装
+
+`pnpm install` 会下载 Electron 二进制。下载被阻断时，使用镜像并重新安装：
+
+```bash
+ELECTRON_MIRROR=https://registry.npmmirror.com/-/binary/electron/ pnpm install
+```
+
+如果仍然缺二进制，删除 `node_modules` 里的 Electron 包后重装。Electron 下载失败是安装失败，不是应用错误。
+
+## 没有产品 session
+
+症状：
+
+- `veya_sessions` 返回空列表。
+- 控制台显示 "No product session yet"。
+
+检查：
+
+1. 产品窗口已打开并加载。默认目标是 `http://127.0.0.1:5173`。
+2. 使用 demo 时，`pnpm dev:demo` 正在运行。
+3. 页面接入了 `@veya/vite-plugin`，且插件在 serve 模式生效。
+4. 页面是 Vite + React。没有运行时的页面在 v0.1 不会创建 session。
+5. 运行时能访问 `ws://127.0.0.1:7317/v1/runtime`。自定义 hub 端口时同步修改 `hubUrl`。
+
+`pnpm dev` 每秒重试产品 URL，所以先启动它再启动 demo 也没问题。
+
+## 没有 snapshot
+
+如果 `veya_inspect` 返回 `null`，session 存在，但 hub 还没有收到 snapshot。
+
+常见原因：
+
+- 页面刚加载；等运行时 hello 和第一份 snapshot 到达后重试。
+- 运行时发出了格式错误的 snapshot；检查浏览器 console 和 hub 日志。
+- 运行时没有运行。没有插件时根本不会有 session。
+
+## 组件没有 source
+
+`source: null` 是事实，不是需要补上的缺失字段。它表示构建没有标注该组件。
+
+检查：
+
+- 组件是通过插件 transform 过的 JSX 渲染的。
+- 组件在 `AgentComponent` 内；单独一个 `data-veya-id` 不会创建组件节点。
+- 文件在 Vite 项目根目录内，并在 dev 期被 transform。
+- 组件不是由绕过插件的库创建的。
+
+信号 R008 会报告所有没有源码位置的组件。
+
+## MCP 连不上
+
+- 确认应用在运行，并且打印了 `veya:ready`。
+- 确认 URL 是 `http://127.0.0.1:7317/mcp`，或者自定义的 `VEYA_HUB_PORT`。
+- 使用客户端的 Streamable HTTP 传输。有些客户端需要显式写 `"type": "http"`。
+- 如果客户端把 `localhost` 解析成 IPv6，而服务端只监听 IPv4，改用 `127.0.0.1`。
+- 端点没有鉴权，它不是远程服务。
+
+## `veya_perform` 返回 `ok: false`
+
+读 `error.code` 和 `error.missing`：
+
+- `expectation_timeout` —— 点击发生了，但预期的事件或状态没有出现。检查期望和产品流程。完整 trace 仍可通过 `veya_trace` 读取。
+- `action_unavailable` —— 没找到目标，或者点击失败。检查语义 id 或 selector。
+- `target_required` —— 发送 command 时没有 target。
+- `host_unavailable` —— 操作需要 Electron 产品窗口，但当前 hub 没有。
+
+点击成功不等于行为成功。如果期望状态写错了，先修期望，再判断产品是否有问题。
+
+## 信号全部 pass
+
+pass 可能只是规则没有证据可看。
+
+- R005 和 R006 需要 Electron host 可用时调用 `veya_signals` 并传 `viewport`。
+- v0.1 的内置 host 不为 R007 提供对比度样本，所以它默认 pass。
+- R003 和 R004 需要失败请求。还没加载数据的页面没有可报告的内容。
+- R008 只对应用真正上报的组件生效。没有任何组件的页面也没有可检查的对象。
+
+先与产品交互，再带 viewport 运行规则。
+
+## 截图和探测失败
+
+截图、输入分发、几何和 viewport 探测都通过 `webContents.debugger` 上的 Chrome DevTools Protocol 工作。在产品窗口打开 DevTools 可能会把 debugger session 从应用手里拿走。
+
+关闭 DevTools 后重试。客户端会在下一次命令时重新 attach。v0.1 不会发出 `cdp.detached` 时间线事件，所以探测失败时应重试，而不是去时间线里找条目。
+
+独立 hub 没有产品窗口，不能截图或运行 viewport 探测。
+
+## 控制台显示旧 session
+
+每次页面加载都会创建 session。同一 URL 出现新 session 时，hub 会把旧 session 标记为被新 session `replacedBy`。控制台跟随最新的、未被替换的 session。
+
+如果需要旧证据，在刷新前按 session id 查询。`.veya/` 下的 JSONL 存储保留了已经写入的内容，但应用重启后内存中的 registry 会清空。
+
+## 没有 Fast Refresh
+
+Vite+ 内联了 Vite，`@vitejs/plugin-react` 无法解析它，Veya 插件保持自包含。保存文件会刷新页面，而不是热更新。刷新会创建新 session，这是预期行为。
+
+## 重置本地状态
+
+hub 默认写入 `.veya/`。要从干净状态开始：
+
+1. 停止应用。
+2. 如果不再需要证据，删除 `.veya/`。
+3. 重新启动应用。
+
+session 由运行中的 hub 保存在内存里；即使 JSONL 文件还在，重启应用也会清空 session。
+
+## 文档站
+
+- `pnpm docs:dev` 在 `http://127.0.0.1:5175` 提供文档。
+- `pnpm docs:build` 输出到 `docs/.vitepress/dist`。
+- `pnpm docs:preview` 提供生产构建预览。
+- 缺少中文页面会让 `pnpm check` 通过 i18n parity 测试失败。
+
+## v0.1 已知缺口
+
+- 没有打包的桌面应用，也没有发布到 npm 的包。
+- 没有 shipped CLI；MCP 是 HTTP。
+- 时间线里没有 `cdp.detached` 事件。
+- 内置 host 不为 R007 提供对比度样本。
+- 没有 Fast Refresh。
+- 没有 LLM 视觉或 UX 评审。
+
+后续计划见[路线图](/zh/roadmap)。
+
+## 下一步
+
+- [快速开始](/zh/guide/getting-started)
+- [接入你的应用](/zh/guide/instrument-your-app)
+- [信号](/zh/guide/signals)

@@ -116,17 +116,27 @@ veya:ready {"hub":"http://127.0.0.1:7317","mcp":"http://127.0.0.1:7317/mcp"}
 {
   "tool": "veya_perform",
   "arguments": {
-    "target": "dialog.confirm",
-    "expect": {
-      "events": ["network.request.completed", "state.changed"],
-      "state": { "dashboard.projectCount": 1 }
-    },
+    "steps": [
+      { "kind": "click", "target": "project.create" },
+      {
+        "kind": "expect",
+        "expect": { "state": { "dashboard.dialogOpen": true } }
+      },
+      { "kind": "click", "target": "dialog.confirm" },
+      {
+        "kind": "expect",
+        "expect": {
+          "events": ["network.request.completed", "state.changed"],
+          "state": { "dashboard.projectCount": 1 }
+        }
+      }
+    ],
     "timeoutMs": 5000
   }
 }
 ```
 
-只有观察到预期的事件和状态，`veya_perform` 才返回 `ok: true`。点击生效不等于行为正确。
+`veya_perform` 按顺序执行步骤，只有全部期望成立才返回 `ok: true`。第一个失败的期望会停止列表，并返回它的 `stepIndex` 和未满足的 `missing`。点击生效不等于行为正确。
 
 ## 命令
 

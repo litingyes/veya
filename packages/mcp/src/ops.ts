@@ -2,8 +2,8 @@ import {
   type ActionResult,
   type ContextDocument,
   type EventEnvelope,
-  type JsonObject,
   type JsonValue,
+  type PerformStep,
   type Signal,
   type Snapshot,
 } from "@veya/protocol";
@@ -46,8 +46,7 @@ export interface ScreenshotInput extends SessionTarget {
 }
 
 export interface PerformInput extends SessionTarget {
-  target: string;
-  expect?: { events?: string[]; state?: JsonObject };
+  steps: PerformStep[];
   timeoutMs?: number;
 }
 

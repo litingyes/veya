@@ -47,7 +47,7 @@ Call `veya_sessions` first when you need to choose a session explicitly. Each se
 | `veya_trace`      | `sessionId?`, `traceId`                             | Every event sharing the trace id, ordered by sequence.                                                                                          |
 | `veya_signals`    | `sessionId?`, `viewport?`                           | Evaluated R001–R008 signals. A viewport triggers a layout and accessibility probe before evaluation.                                            |
 | `veya_screenshot` | `sessionId?`, `fullPage?`                           | `{ artifactId, url }` for a PNG of the window that owns the session.                                                                            |
-| `veya_perform`    | `sessionId?`, `target`, `expect?`, `timeoutMs?`     | An action result: `ok`, `action`, `traceId`, observed events, state changes, evidence and an error when the expectation was not met.            |
+| `veya_perform`    | `sessionId?`, `steps`, `timeoutMs?`                 | An action result: `ok`, `action`, `traceId`, per-step outcomes, observed events, state changes and an error naming the failing step.            |
 | `veya_navigate`   | `sessionId?`, `url`                                 | An action result. The window that owns the session loads the URL; the default is the agent window.                                              |
 
 ### `veya_context`
@@ -135,17 +135,32 @@ A standalone hub has no window to capture and answers with a host error.
 
 ### `veya_perform`
 
-`veya_perform` clicks a semantic target and then waits for the expected events and state. A click that lands is not a behaviour that worked.
+`veya_perform` runs an ordered list of steps and verifies the product after each click. A click that lands is not a behaviour that worked.
+
+- `{ "kind": "click", "target": "project.create" }` clicks a semantic id or a CSS selector.
+- `{ "kind": "expect", "expect": { "events": [...], "state": { ... } } }` waits for those event types in the most recent click's trace, and for the current dotted state paths to match.
+
+The list starts with a click, contains at least one expect and holds at most 12 steps. An expect step needs `events` or `state`.
 
 ```json
 {
   "tool": "veya_perform",
   "arguments": {
-    "target": "dialog.confirm",
-    "expect": {
-      "events": ["network.request.completed", "state.changed"],
-      "state": { "dashboard.projectCount": 1 }
-    },
+    "steps": [
+      { "kind": "click", "target": "project.create" },
+      {
+        "kind": "expect",
+        "expect": { "state": { "dashboard.dialogOpen": true } }
+      },
+      { "kind": "click", "target": "dialog.confirm" },
+      {
+        "kind": "expect",
+        "expect": {
+          "events": ["network.request.completed", "state.changed"],
+          "state": { "dashboard.projectCount": 1 }
+        }
+      }
+    ],
     "timeoutMs": 5000
   }
 }
@@ -158,16 +173,35 @@ A successful result:
   "ok": true,
   "action": {
     "kind": "perform",
-    "target": "dialog.confirm",
-    "expect": {
-      "events": ["network.request.completed", "state.changed"],
-      "state": { "dashboard.projectCount": 1 }
-    },
+    "steps": [
+      { "kind": "click", "target": "project.create" },
+      {
+        "kind": "expect",
+        "expect": { "state": { "dashboard.dialogOpen": true } }
+      },
+      { "kind": "click", "target": "dialog.confirm" },
+      {
+        "kind": "expect",
+        "expect": {
+          "events": ["network.request.completed", "state.changed"],
+          "state": { "dashboard.projectCount": 1 }
+        }
+      }
+    ],
     "timeoutMs": 5000
   },
-  "traceId": "trc_01JABCDEF",
+  "traceId": "trc_02",
   "observed": [],
-  "stateChanges": []
+  "stateChanges": [
+    { "path": "dashboard.dialogOpen", "previous": false, "current": true },
+    { "path": "dashboard.projectCount", "previous": 0, "current": 1 }
+  ],
+  "steps": [
+    { "index": 0, "kind": "click", "ok": true, "traceId": "trc_01" },
+    { "index": 1, "kind": "expect", "ok": true, "traceId": "trc_01" },
+    { "index": 2, "kind": "click", "ok": true, "traceId": "trc_02" },
+    { "index": 3, "kind": "expect", "ok": true, "traceId": "trc_02" }
+  ]
 }
 ```
 
@@ -178,26 +212,48 @@ A failed expectation:
   "ok": false,
   "action": {
     "kind": "perform",
-    "target": "dialog.confirm",
-    "expect": { "events": ["signal.raised"] },
+    "steps": [
+      { "kind": "click", "target": "project.create" },
+      {
+        "kind": "expect",
+        "expect": { "state": { "dashboard.dialogOpen": true } }
+      },
+      { "kind": "click", "target": "dialog.confirm" },
+      { "kind": "expect", "expect": { "events": ["signal.raised"] } }
+    ],
     "timeoutMs": 800
   },
-  "traceId": "trc_01JABCDEF",
+  "traceId": "trc_02",
   "observed": [],
   "stateChanges": [],
+  "steps": [
+    { "index": 0, "kind": "click", "ok": true, "traceId": "trc_01" },
+    { "index": 1, "kind": "expect", "ok": true, "traceId": "trc_01" },
+    { "index": 2, "kind": "click", "ok": true, "traceId": "trc_02" },
+    {
+      "index": 3,
+      "kind": "expect",
+      "ok": false,
+      "traceId": "trc_02",
+      "missing": ["event:signal.raised"]
+    }
+  ],
   "error": {
     "code": "expectation_timeout",
-    "message": "Expected event:signal.raised but never observed it",
-    "missing": ["event:signal.raised"]
+    "message": "Step at index 3 expected event:signal.raised but never observed it",
+    "missing": ["event:signal.raised"],
+    "stepIndex": 3
   }
 }
 ```
 
-`observed` and `stateChanges` are shortened in these examples. `observed` contains the events in the trace at the time the expectation resolved; the full trace is still available through `veya_trace`.
+`observed` and `stateChanges` are shortened in these examples. `observed` contains the events seen while the expectation steps ran, deduplicated; `stateChanges` comes from the `state.changed` events among them. The full traces remain available through `veya_trace`.
 
-The default timeout is 5 seconds. The schema maximum is 60 seconds.
+The list stops at the first unmet expectation or unresolved click; later steps do not run. `error.stepIndex` is 0-based and points at the failing entry in `steps`.
 
-`target` is a semantic id such as `project.create` or a CSS selector such as `[data-veya-id="project.create"]`. The runtime clicks the semantic element in the window that owns the session first; the Electron host falls back to a CDP click.
+`timeoutMs` is the wait budget for each expect step, not the whole list. The default is 5 seconds; the schema maximum is 60 seconds.
+
+`target` is a semantic id such as `project.create` or a CSS selector such as `[data-veya-id="project.create"]`. The runtime clicks the semantic element in the window that owns the session first; the Electron host falls back to a CDP click. An expectation after a fallback click sees the events recorded after that click.
 
 ### `veya_navigate`
 
@@ -231,15 +287,16 @@ The MCP endpoint is the agent interface. The same hub also exposes its evidence 
 | `/mcp`                             | POST      | MCP Streamable HTTP.                                                              |
 | `/v1/runtime`                      | WebSocket | The in-page runtime channel.                                                      |
 
-Commands have the same shape as the protocol: `navigate`, `click`, `resize`, `screenshot` or `perform`, with optional `target`, `value`, `expect` and `timeoutMs`.
+Commands have the same shape as the protocol: `navigate`, `click`, `resize`, `screenshot` or `perform`, with optional `target`, `value`, `steps` and `timeoutMs`. `perform` carries an ordered `steps` list of `click` and `expect`, exactly as `veya_perform` does.
 
 ## Errors
 
 | Code                  | Meaning                                                                                                     |
 | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `expectation_timeout` | The click happened, but the expected events or state never appeared. `missing` lists what was not seen.     |
-| `action_unavailable`  | The target could not be found or clicked.                                                                   |
-| `target_required`     | The command needs a target.                                                                                 |
+| `expectation_timeout` | An expect step did not hold within `timeoutMs`; `stepIndex` and `missing` say where.                        |
+| `action_unavailable`  | The click target at `stepIndex` could not be found or clicked.                                              |
+| `steps_required`      | A perform command arrived without a steps list.                                                             |
+| `target_required`     | A click command needs a target.                                                                             |
 | `host_unavailable`    | The operation needs a window to own the session, for example navigate or screenshot, and this hub has none. |
 
 A tool that needs a session and has none answers with a plain error: `No Veya session is connected. Open the app window first.`

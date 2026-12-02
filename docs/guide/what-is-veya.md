@@ -70,6 +70,7 @@ A trace is every event sharing a `traceId`, ordered by sequence. It is the causa
 - Captures CDP evidence: screenshots, geometry, accessibility names and viewport probes.
 - Stores events and artefacts, and evaluates R001–R008.
 - Exposes ten MCP tools over HTTP.
+- Verifies an ordered click-and-expect step list as one action result.
 - Compiles a budgeted context brief with incremental diffs.
 - Renders a console with session, timeline, components, agent context and signals.
 

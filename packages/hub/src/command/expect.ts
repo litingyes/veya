@@ -1,5 +1,7 @@
+import { isDeepStrictEqual } from "node:util";
 import {
   type EventEnvelope,
+  type Expectation,
   type JsonObject,
   type JsonValue,
 } from "@veya/protocol";
@@ -22,7 +24,7 @@ export function readState(state: JsonObject, path: string) {
 export function evaluateExpectation(input: {
   events: EventEnvelope[];
   state: JsonObject;
-  expect?: { events?: string[]; state?: JsonObject };
+  expect?: Expectation;
 }) {
   const missing: string[] = [];
 
@@ -39,7 +41,7 @@ export function evaluateExpectation(input: {
   for (const [path, expected] of Object.entries(input.expect.state ?? {})) {
     const actual = readState(input.state, path);
 
-    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    if (!isDeepStrictEqual(actual, expected)) {
       missing.push(`state:${path}`);
     }
   }

@@ -16,12 +16,12 @@
 - [x] Public documentation site in English and Simplified Chinese
 - [x] Acceptance suite green against a live Electron app
 
-## M1 — Context compilation (in progress)
+## M1 — Context compilation (done)
 
 - [x] Incremental context diffs: `veya_context` baseline and diff documents.
 - [x] Budgeted context: 8 KiB default in UTF-8 bytes, explicit `omitted` and `next`.
 - [x] Agent window with its own profile, separate from the human window.
-- [ ] `perform` expectations expressed as a small declarative step list.
+- [x] `perform` as an ordered click-and-expect step list with per-step outcomes.
 
 ## M2 — Judgement
 

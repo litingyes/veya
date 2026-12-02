@@ -47,7 +47,7 @@ http://127.0.0.1:7317/mcp
 | `veya_trace`      | `sessionId?`、`traceId`                             | 共享该 trace id 的全部事件，按 sequence 排序。                                                           |
 | `veya_signals`    | `sessionId?`、`viewport?`                           | 评估后的 R001–R008 信号。传 viewport 会先做布局和无障碍探测。                                            |
 | `veya_screenshot` | `sessionId?`、`fullPage?`                           | 拥有该 session 的窗口 PNG 的 `{ artifactId, url }`。                                                     |
-| `veya_perform`    | `sessionId?`、`target`、`expect?`、`timeoutMs?`     | action result：`ok`、`action`、`traceId`、观察到的事件、状态变化、证据，以及未满足期望时的错误。         |
+| `veya_perform`    | `sessionId?`、`steps`、`timeoutMs?`                 | action result：`ok`、`action`、`traceId`、逐步结果、观察到的事件、状态变化，以及点名失败步骤的错误。     |
 | `veya_navigate`   | `sessionId?`、`url`                                 | action result。拥有该 session 的窗口加载 URL；默认是 Agent 窗口。                                        |
 
 ### `veya_context`
@@ -135,17 +135,32 @@ snapshot 是页面对自己的描述，不是 DOM dump。`source: null` 是事�
 
 ### `veya_perform`
 
-`veya_perform` 点击语义目标，然后等待预期的事件和状态。点击生效不等于行为正确。
+`veya_perform` 按顺序执行步骤列表，并在每次点击后验证产品行为。点击生效不等于行为正确。
+
+- `{ "kind": "click", "target": "project.create" }` 点击语义 id 或 CSS 选择器。
+- `{ "kind": "expect", "expect": { "events": [...], "state": { ... } } }` 等待最近一次点击的 trace 中出现这些事件类型，并等待当前点路径状态匹配。
+
+列表以 `click` 开头，至少包含一个 `expect`，最多 12 步。`expect` 步骤必须带 `events` 或 `state`。
 
 ```json
 {
   "tool": "veya_perform",
   "arguments": {
-    "target": "dialog.confirm",
-    "expect": {
-      "events": ["network.request.completed", "state.changed"],
-      "state": { "dashboard.projectCount": 1 }
-    },
+    "steps": [
+      { "kind": "click", "target": "project.create" },
+      {
+        "kind": "expect",
+        "expect": { "state": { "dashboard.dialogOpen": true } }
+      },
+      { "kind": "click", "target": "dialog.confirm" },
+      {
+        "kind": "expect",
+        "expect": {
+          "events": ["network.request.completed", "state.changed"],
+          "state": { "dashboard.projectCount": 1 }
+        }
+      }
+    ],
     "timeoutMs": 5000
   }
 }
@@ -158,16 +173,35 @@ snapshot 是页面对自己的描述，不是 DOM dump。`source: null` 是事�
   "ok": true,
   "action": {
     "kind": "perform",
-    "target": "dialog.confirm",
-    "expect": {
-      "events": ["network.request.completed", "state.changed"],
-      "state": { "dashboard.projectCount": 1 }
-    },
+    "steps": [
+      { "kind": "click", "target": "project.create" },
+      {
+        "kind": "expect",
+        "expect": { "state": { "dashboard.dialogOpen": true } }
+      },
+      { "kind": "click", "target": "dialog.confirm" },
+      {
+        "kind": "expect",
+        "expect": {
+          "events": ["network.request.completed", "state.changed"],
+          "state": { "dashboard.projectCount": 1 }
+        }
+      }
+    ],
     "timeoutMs": 5000
   },
-  "traceId": "trc_01JABCDEF",
+  "traceId": "trc_02",
   "observed": [],
-  "stateChanges": []
+  "stateChanges": [
+    { "path": "dashboard.dialogOpen", "previous": false, "current": true },
+    { "path": "dashboard.projectCount", "previous": 0, "current": 1 }
+  ],
+  "steps": [
+    { "index": 0, "kind": "click", "ok": true, "traceId": "trc_01" },
+    { "index": 1, "kind": "expect", "ok": true, "traceId": "trc_01" },
+    { "index": 2, "kind": "click", "ok": true, "traceId": "trc_02" },
+    { "index": 3, "kind": "expect", "ok": true, "traceId": "trc_02" }
+  ]
 }
 ```
 
@@ -178,26 +212,48 @@ snapshot 是页面对自己的描述，不是 DOM dump。`source: null` 是事�
   "ok": false,
   "action": {
     "kind": "perform",
-    "target": "dialog.confirm",
-    "expect": { "events": ["signal.raised"] },
+    "steps": [
+      { "kind": "click", "target": "project.create" },
+      {
+        "kind": "expect",
+        "expect": { "state": { "dashboard.dialogOpen": true } }
+      },
+      { "kind": "click", "target": "dialog.confirm" },
+      { "kind": "expect", "expect": { "events": ["signal.raised"] } }
+    ],
     "timeoutMs": 800
   },
-  "traceId": "trc_01JABCDEF",
+  "traceId": "trc_02",
   "observed": [],
   "stateChanges": [],
+  "steps": [
+    { "index": 0, "kind": "click", "ok": true, "traceId": "trc_01" },
+    { "index": 1, "kind": "expect", "ok": true, "traceId": "trc_01" },
+    { "index": 2, "kind": "click", "ok": true, "traceId": "trc_02" },
+    {
+      "index": 3,
+      "kind": "expect",
+      "ok": false,
+      "traceId": "trc_02",
+      "missing": ["event:signal.raised"]
+    }
+  ],
   "error": {
     "code": "expectation_timeout",
-    "message": "Expected event:signal.raised but never observed it",
-    "missing": ["event:signal.raised"]
+    "message": "Step at index 3 expected event:signal.raised but never observed it",
+    "missing": ["event:signal.raised"],
+    "stepIndex": 3
   }
 }
 ```
 
-这些示例缩短了 `observed` 和 `stateChanges`。`observed` 包含期望解析时该 trace 中的事件；完整 trace 仍可通过 `veya_trace` 读取。
+这些示例缩短了 `observed` 和 `stateChanges`。`observed` 包含执行期望步骤时看到的事件（按 id 去重）；`stateChanges` 来自其中的 `state.changed` 事件。完整 trace 仍可通过 `veya_trace` 读取。
 
-默认超时 5 秒，schema 最大值 60 秒。
+列表在第一个未满足的期望或无法解析的点击处停止，后续步骤不会执行。`error.stepIndex` 从 0 开始，指向 `steps` 中失败的条目。
 
-`target` 可以是 `project.create` 这样的语义 id，也可以是 `[data-veya-id="project.create"]` 这样的 CSS 选择器。运行时先在拥有该 session 的窗口里点语义元素；Electron host 再回退到 CDP 点击。
+`timeoutMs` 是每个 `expect` 步骤的等待预算，不是整张列表的总预算。默认 5 秒，schema 最大值 60 秒。
+
+`target` 可以是 `project.create` 这样的语义 id，也可以是 `[data-veya-id="project.create"]` 这样的 CSS 选择器。运行时先在拥有该 session 的窗口里点语义元素；Electron host 再回退到 CDP 点击。回退点击之后的期望只看该次点击之后记录的事件。
 
 ### `veya_navigate`
 
@@ -230,15 +286,16 @@ MCP 端点是 Agent 接口。同一个 hub 也通过 HTTP 暴露证据，供不�
 | `/mcp`                             | POST      | MCP Streamable HTTP。                                                   |
 | `/v1/runtime`                      | WebSocket | 页面内运行时通道。                                                      |
 
-Command 和协议里的形状一致：`navigate`、`click`、`resize`、`screenshot` 或 `perform`，可带 `target`、`value`、`expect` 和 `timeoutMs`。
+Command 和协议里的形状一致：`navigate`、`click`、`resize`、`screenshot` 或 `perform`，可带 `target`、`value`、`steps` 和 `timeoutMs`。`perform` 执行与 `veya_perform` 相同的 `click`/`expect` 步骤列表。
 
 ## 错误
 
 | 错误码                | 含义                                                                                |
 | --------------------- | ----------------------------------------------------------------------------------- |
-| `expectation_timeout` | 点击发生了，但预期的事件或状态一直没出现。`missing` 列出没看到的内容。              |
-| `action_unavailable`  | 找不到目标，或无法点击。                                                            |
-| `target_required`     | command 需要 target。                                                               |
+| `expectation_timeout` | 某个 expect 步骤在 `timeoutMs` 内未满足；`stepIndex` 和 `missing` 指出位置。        |
+| `action_unavailable`  | `stepIndex` 指向的点击目标找不到或无法点击。                                        |
+| `steps_required`      | perform command 没有带步骤列表。                                                    |
+| `target_required`     | click command 需要 target。                                                         |
 | `host_unavailable`    | 操作需要一个拥有该 session 的窗口（例如 navigate 或 screenshot），但当前 hub 没有。 |
 
 需要 session 但一个都没有时，工具会返回普通错误：`No Veya session is connected. Open the app window first.`

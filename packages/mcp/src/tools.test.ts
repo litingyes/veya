@@ -9,6 +9,20 @@ import { startHub } from "@veya/hub";
 import { createHubOperations } from "./operations.ts";
 import { defineVeyaTools } from "./tools.ts";
 
+function textOf(raw: unknown) {
+  if (typeof raw === "string") {
+    return raw;
+  }
+
+  if (ArrayBuffer.isView(raw)) {
+    return Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength).toString(
+      "utf8",
+    );
+  }
+
+  return "";
+}
+
 const snapshot: Snapshot = {
   protocolVersion: "0.1",
   sessionId: "ses_mcp",
@@ -96,6 +110,60 @@ beforeAll(async () => {
 
   await eventAck;
 
+  let clickSeq = 0;
+
+  socket.on("message", (raw) => {
+    const message = JSON.parse(textOf(raw));
+
+    if (message.op !== "action.click") {
+      return;
+    }
+
+    clickSeq += 1;
+
+    const traceId = `trc_${message.commandId}`;
+
+    socket.send(
+      JSON.stringify({
+        op: "event",
+        event: {
+          id: `evt_click_${clickSeq}`,
+          seq: 100 + clickSeq,
+          sessionId: "ses_mcp",
+          traceId,
+          spanId: `spn_click_${clickSeq}`,
+          t: 1_000 + clickSeq,
+          source: "runtime",
+          type: "state.changed",
+          payload: {
+            path: "dashboard.projectCount",
+            previous: 0,
+            current: 1,
+          },
+        },
+      }),
+    );
+
+    socket.send(
+      JSON.stringify({
+        op: "snapshot",
+        snapshot: {
+          ...snapshot,
+          capturedAt: 2_000 + clickSeq,
+          state: { dashboard: { projectCount: 1 } },
+        },
+      }),
+    );
+
+    socket.send(
+      JSON.stringify({
+        op: "action.done",
+        commandId: message.commandId,
+        traceId,
+      }),
+    );
+  });
+
   const ops = createHubOperations({ services: hub.services, baseUrl: hub.url });
   const server = new McpServer({ name: "veya-test", version: "0.1" });
 
@@ -147,6 +215,12 @@ describe("veya mcp tools", () => {
       "veya_state",
       "veya_trace",
     ]);
+
+    const perform = tools.tools.find((tool) => tool.name === "veya_perform");
+
+    expect(perform?.inputSchema.required).toEqual(["steps"]);
+    expect(perform?.inputSchema.properties).toHaveProperty("steps");
+    expect(perform?.inputSchema.properties).not.toHaveProperty("target");
   });
 
   it("returns the semantic snapshot with source locations", async () => {
@@ -255,6 +329,59 @@ describe("veya mcp tools", () => {
     const budgeted = await call("veya_context", { maxBytes: 1_024 });
 
     expect(budgeted.budget.usedBytes).toBeLessThanOrEqual(1_024);
+  });
+
+  it("performs a verified step list", async () => {
+    const result = await call("veya_perform", {
+      sessionId: "ses_mcp",
+      steps: [
+        { kind: "click", target: "project.create" },
+        {
+          kind: "expect",
+          expect: {
+            events: ["state.changed"],
+            state: { "dashboard.projectCount": 1 },
+          },
+        },
+      ],
+      timeoutMs: 1_000,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.steps).toHaveLength(2);
+    expect(result.steps[1].ok).toBe(true);
+    expect(result.traceId).toBe("trc_cmd_1");
+
+    expect(result.stateChanges).toEqual([
+      { path: "dashboard.projectCount", previous: 0, current: 1 },
+    ]);
+  });
+
+  it("refuses an expectation that never holds", async () => {
+    const result = await call("veya_perform", {
+      sessionId: "ses_mcp",
+      steps: [
+        { kind: "click", target: "project.create" },
+        { kind: "expect", expect: { events: ["signal.raised"] } },
+      ],
+      timeoutMs: 100,
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.error.stepIndex).toBe(1);
+    expect(result.error.missing).toEqual(["event:signal.raised"]);
+    expect(result.steps).toHaveLength(2);
+  });
+
+  it("rejects a step list that does not start with a click", async () => {
+    const rejected = await client.callTool({
+      name: "veya_perform",
+      arguments: {
+        steps: [{ kind: "expect", expect: { events: ["state.changed"] } }],
+      },
+    });
+
+    expect(rejected.isError).toBe(true);
   });
 
   it("defaults to the agent session when one exists", async () => {

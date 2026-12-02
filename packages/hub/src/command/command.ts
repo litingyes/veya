@@ -2,18 +2,18 @@ import {
   type ActionResult,
   type Command,
   type EventEnvelope,
-  type JsonObject,
+  type Expectation,
 } from "@veya/protocol";
+import { executeSteps } from "./steps.ts";
 
 export interface CommandContext {
   command: Command;
-  now: () => number;
-  state: () => JsonObject;
   click: (target: string) => Promise<string | null>;
+  mark: () => number;
   capture: () => Promise<string>;
   wait: (
-    traceId: string,
-    expect: Command["expect"],
+    scope: { traceId: string; fromIndex: number },
+    expect: Expectation,
     timeoutMs: number,
   ) => Promise<{ events: EventEnvelope[]; missing: string[] }>;
   navigate?: (url: string) => Promise<void>;
@@ -28,23 +28,29 @@ function parseSize(value: string | undefined) {
 
 export async function executeCommand(context: CommandContext) {
   const { command } = context;
-  const timeoutMs = command.timeoutMs ?? 5_000;
   const empty: EventEnvelope[] = [];
-  const stateChanges: ActionResult["stateChanges"] = [];
+  const noChanges: ActionResult["stateChanges"] = [];
 
   const result = (ok: boolean, extra: Partial<ActionResult> = {}) => {
     const value: ActionResult = {
       ok,
       action: command,
       observed: extra.observed ?? empty,
-      stateChanges: extra.stateChanges ?? stateChanges,
+      stateChanges: extra.stateChanges ?? noChanges,
       ...(extra.traceId ? { traceId: extra.traceId } : {}),
+      ...(extra.steps ? { steps: extra.steps } : {}),
       ...(extra.evidence ? { evidence: extra.evidence } : {}),
       ...(extra.error ? { error: extra.error } : {}),
     };
 
     return value;
   };
+
+  if (command.kind === "perform") {
+    const outcome = await executeSteps(context);
+
+    return result(outcome.ok, outcome);
+  }
 
   if (command.kind === "navigate") {
     if (!context.navigate || !command.value) {
@@ -104,23 +110,5 @@ export async function executeCommand(context: CommandContext) {
     });
   }
 
-  if (command.kind === "click" && !command.expect) {
-    return result(true, { traceId });
-  }
-
-  const outcome = await context.wait(traceId, command.expect, timeoutMs);
-
-  if (outcome.missing.length === 0) {
-    return result(true, { traceId, observed: outcome.events });
-  }
-
-  return result(false, {
-    traceId,
-    observed: outcome.events,
-    error: {
-      code: "expectation_timeout",
-      message: `Expected ${outcome.missing.join(", ")} but never observed it`,
-      missing: outcome.missing,
-    },
-  });
+  return result(true, { traceId });
 }

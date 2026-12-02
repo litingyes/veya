@@ -118,17 +118,27 @@ Perform a click and verify the result by product behaviour:
 {
   "tool": "veya_perform",
   "arguments": {
-    "target": "dialog.confirm",
-    "expect": {
-      "events": ["network.request.completed", "state.changed"],
-      "state": { "dashboard.projectCount": 1 }
-    },
+    "steps": [
+      { "kind": "click", "target": "project.create" },
+      {
+        "kind": "expect",
+        "expect": { "state": { "dashboard.dialogOpen": true } }
+      },
+      { "kind": "click", "target": "dialog.confirm" },
+      {
+        "kind": "expect",
+        "expect": {
+          "events": ["network.request.completed", "state.changed"],
+          "state": { "dashboard.projectCount": 1 }
+        }
+      }
+    ],
     "timeoutMs": 5000
   }
 }
 ```
 
-`veya_perform` answers `ok: true` only when the expected events and state are observed. A click that lands is not a behaviour that worked.
+`veya_perform` runs the steps in order and answers `ok: true` only when every expectation held. The first failing expectation stops the list and reports its `stepIndex` and `missing` checks. A click that lands is not a behaviour that worked.
 
 ## Commands
 

@@ -145,12 +145,19 @@ file, request or artefact that proves it.
 ## Commands
 
 A command is one of `navigate`, `click`, `resize`, `screenshot` or `perform`, optionally with
-`target`, `value`, `expect` (`{ events, state }`) and `timeoutMs`.
+`target`, `value`, `steps` and `timeoutMs`.
 
-A command result reports `ok`, the action, the `traceId` it produced, the events observed in
-that trace, the state changes, any evidence artefacts, and an error with a stable `code`
-when the expectation was not met. `perform` answers `ok: true` only when the observed events
-and state match the expectation; a click that lands is not a product behaviour that works.
+`perform` runs an ordered step list. A step is either `{ "kind": "click", "target" }` or
+`{ "kind": "expect", "expect": { "events", "state" } }`. The list starts with a click,
+contains at least one expect and holds at most 12 steps. An expect step waits for event
+types in the most recent click's trace and for current dotted state paths to match. The
+first unmet expectation stops the list.
+
+A command result reports `ok`, the action, the `traceId` the last click produced, the events
+observed while verifying, the state changes among them, per-step outcomes, any evidence
+artefacts, and an error with a stable `code` and the failing `stepIndex`. `perform` answers
+`ok: true` only when every expectation held; a click that lands is not a product behaviour
+that works. `timeoutMs` is the wait budget for each expect step, not the whole list.
 
 ## Compatibility
 

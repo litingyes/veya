@@ -85,6 +85,16 @@ async function connect(
   return { socket, welcome: JSON.parse(textOf(welcome)) };
 }
 
+async function commandFor(id: string, body: unknown) {
+  const response = await fetch(`${hub.url}/v1/sessions/${id}/commands`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ command: body }),
+  });
+
+  return { status: response.status, body: await response.json() };
+}
+
 function contextSnapshot(id: string, capturedAt: number, state: JsonObject) {
   const value: Snapshot = {
     protocolVersion: "0.1",
@@ -117,11 +127,27 @@ function contextSnapshot(id: string, capturedAt: number, state: JsonObject) {
   return value;
 }
 
-function answerClicks(
-  socket: WebSocket,
-  sessionId: string,
-  snapshot: Snapshot,
-) {
+interface FlowState {
+  projectCount: number;
+  dialogOpen: boolean;
+}
+
+function flowSnapshot(id: string, state: FlowState) {
+  return contextSnapshot(id, Date.now(), { dashboard: { ...state } });
+}
+
+function answerPerform(socket: WebSocket, sessionId: string) {
+  const state: FlowState = { projectCount: 0, dialogOpen: false };
+
+  const send = (traceId: string, type: EventType, payload: JsonObject) => {
+    socket.send(
+      JSON.stringify({
+        op: "event",
+        event: envelope(sessionId, traceId, type, payload),
+      }),
+    );
+  };
+
   socket.on("message", (raw) => {
     const message = JSON.parse(textOf(raw));
 
@@ -131,26 +157,38 @@ function answerClicks(
 
     const traceId = `trc_${message.commandId}`;
 
-    socket.send(
-      JSON.stringify({
-        op: "event",
-        event: envelope(sessionId, traceId, "interaction.started", {
-          target: message.target,
-        }),
-      }),
-    );
+    if (message.target === "dialog.confirm") {
+      state.projectCount += 1;
+      state.dialogOpen = false;
+
+      send(traceId, "network.request.completed", { status: 200 });
+
+      send(traceId, "state.changed", {
+        path: "dashboard.projectCount",
+        previous: state.projectCount - 1,
+        current: state.projectCount,
+      });
+    } else {
+      state.dialogOpen = true;
+
+      send(traceId, "interaction.started", {
+        kind: "click",
+        componentId: message.target,
+      });
+
+      send(traceId, "state.changed", {
+        path: "dashboard.dialogOpen",
+        previous: false,
+        current: true,
+      });
+    }
 
     socket.send(
       JSON.stringify({
-        op: "event",
-        event: envelope(sessionId, traceId, "state.changed", {
-          path: "dashboard.projectCount",
-          current: 1,
-        }),
+        op: "snapshot",
+        snapshot: flowSnapshot(sessionId, state),
       }),
     );
-
-    socket.send(JSON.stringify({ op: "snapshot", snapshot }));
 
     socket.send(
       JSON.stringify({
@@ -228,69 +266,163 @@ describe("hub", () => {
     socket.close();
   });
 
-  it("resolves a perform command only when the expectation holds", async () => {
+  it("runs a perform step list and reports every step", async () => {
     const { socket } = await connect(
-      "ses_perform",
-      "http://127.0.0.1:5173/perform",
+      "ses_steps",
+      "http://127.0.0.1:5173/steps",
     );
 
-    const snapshot: Snapshot = {
-      protocolVersion: "0.1",
-      sessionId: "ses_perform",
-      capturedAt: 2_000,
-      url: sessionTemplate.url,
-      route: "/",
-      viewport: sessionTemplate.viewport,
-      components: [],
-      state: { dashboard: { projectCount: 1 } },
-      diagnostics: {
-        errors: [],
-        consoleErrors: 0,
-        failedRequests: [],
-        slowRequests: [],
-        pendingRequests: 0,
-      },
-      channel: { runtime: true, cdp: false },
-    };
+    answerPerform(socket, "ses_steps");
 
-    answerClicks(socket, "ses_perform", snapshot);
-
-    const success = await fetch(`${hub.url}/v1/sessions/ses_perform/commands`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        command: {
-          kind: "perform",
-          target: "project.create",
+    const { body } = await commandFor("ses_steps", {
+      kind: "perform",
+      steps: [
+        { kind: "click", target: "project.create" },
+        {
+          kind: "expect",
+          expect: { state: { "dashboard.dialogOpen": true } },
+        },
+        { kind: "click", target: "dialog.confirm" },
+        {
+          kind: "expect",
           expect: {
-            events: ["state.changed"],
+            events: ["network.request.completed", "state.changed"],
             state: { "dashboard.projectCount": 1 },
           },
-          timeoutMs: 1_000,
         },
-      }),
-    }).then((res) => res.json());
+      ],
+      timeoutMs: 1_000,
+    });
 
-    expect(success.ok).toBe(true);
-    expect(success.traceId).toBe("trc_cmd_1");
-    expect(success.observed.length).toBeGreaterThan(0);
+    expect(body.ok).toBe(true);
+    expect(body.traceId).toBe("trc_cmd_2");
+    expect(body.steps).toHaveLength(4);
 
-    const failure = await fetch(`${hub.url}/v1/sessions/ses_perform/commands`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        command: {
-          kind: "perform",
-          target: "project.create",
-          expect: { events: ["network.request.completed"] },
-          timeoutMs: 100,
+    expect(body.steps.map((step: { ok: boolean }) => step.ok)).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+
+    expect(body.steps[0].traceId).toBe("trc_cmd_1");
+    expect(body.steps[2].traceId).toBe("trc_cmd_2");
+    expect(body.observed.length).toBeGreaterThan(0);
+
+    expect(body.stateChanges).toEqual(
+      expect.arrayContaining([
+        { path: "dashboard.dialogOpen", previous: false, current: true },
+        { path: "dashboard.projectCount", previous: 0, current: 1 },
+      ]),
+    );
+
+    socket.close();
+  });
+
+  it("stops a perform step list at the first unmet expectation", async () => {
+    const { socket } = await connect(
+      "ses_steps_fail",
+      "http://127.0.0.1:5173/steps-fail",
+    );
+
+    answerPerform(socket, "ses_steps_fail");
+
+    const { body } = await commandFor("ses_steps_fail", {
+      kind: "perform",
+      steps: [
+        { kind: "click", target: "project.create" },
+        {
+          kind: "expect",
+          expect: { state: { "dashboard.dialogOpen": true } },
         },
-      }),
-    }).then((res) => res.json());
+        { kind: "click", target: "dialog.confirm" },
+        { kind: "expect", expect: { events: ["signal.raised"] } },
+        { kind: "click", target: "project.create" },
+      ],
+      timeoutMs: 100,
+    });
 
-    expect(failure.ok).toBe(false);
-    expect(failure.error.code).toBe("expectation_timeout");
-    expect(failure.error.missing).toEqual(["event:network.request.completed"]);
+    expect(body.ok).toBe(false);
+    expect(body.error.code).toBe("expectation_timeout");
+    expect(body.error.stepIndex).toBe(3);
+    expect(body.error.missing).toEqual(["event:signal.raised"]);
+    expect(body.steps).toHaveLength(4);
+
+    expect(body.steps[3]).toMatchObject({
+      index: 3,
+      kind: "expect",
+      ok: false,
+    });
+
+    socket.close();
+  });
+
+  it("scopes an expectation to the most recent click", async () => {
+    const { socket } = await connect(
+      "ses_steps_scope",
+      "http://127.0.0.1:5173/steps-scope",
+    );
+
+    answerPerform(socket, "ses_steps_scope");
+
+    const { body } = await commandFor("ses_steps_scope", {
+      kind: "perform",
+      steps: [
+        { kind: "click", target: "dialog.confirm" },
+        { kind: "expect", expect: { events: ["network.request.completed"] } },
+        { kind: "click", target: "project.create" },
+        { kind: "expect", expect: { events: ["network.request.completed"] } },
+      ],
+      timeoutMs: 100,
+    });
+
+    expect(body.ok).toBe(false);
+    expect(body.error.stepIndex).toBe(3);
+    expect(body.error.missing).toEqual(["event:network.request.completed"]);
+
+    socket.close();
+  });
+
+  it("rejects a malformed perform step list before clicking", async () => {
+    const { socket } = await connect(
+      "ses_steps_invalid",
+      "http://127.0.0.1:5173/steps-invalid",
+    );
+
+    answerPerform(socket, "ses_steps_invalid");
+
+    const leading = await commandFor("ses_steps_invalid", {
+      kind: "perform",
+      steps: [{ kind: "expect", expect: { events: ["state.changed"] } }],
+    });
+
+    expect(leading.status).toBe(400);
+
+    const bare = await commandFor("ses_steps_invalid", { kind: "perform" });
+
+    expect(bare.status).toBe(200);
+    expect(bare.body.ok).toBe(false);
+    expect(bare.body.error.code).toBe("steps_required");
+
+    socket.close();
+  });
+
+  it("keeps a click command as one action", async () => {
+    const { socket } = await connect(
+      "ses_click",
+      "http://127.0.0.1:5173/click",
+    );
+
+    answerPerform(socket, "ses_click");
+
+    const { body } = await commandFor("ses_click", {
+      kind: "click",
+      target: "project.create",
+    });
+
+    expect(body.ok).toBe(true);
+    expect(body.traceId).toBe("trc_cmd_1");
+    expect(body.observed).toEqual([]);
 
     socket.close();
   });

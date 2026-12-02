@@ -136,9 +136,11 @@ cursor 是不透明的、session 作用域的。它指向有界历史中的一�
 
 ## 命令
 
-命令是 `navigate`、`click`、`resize`、`screenshot` 或 `perform` 之一，可带 `target`、`value`、`expect`（`{ events, state }`）和 `timeoutMs`。
+命令是 `navigate`、`click`、`resize`、`screenshot` 或 `perform` 之一，可带 `target`、`value`、`steps` 和 `timeoutMs`。
 
-命令结果报告 `ok`、action、它产生的 `traceId`、该 trace 中观察到的事件、状态变化、证据产物，以及期望未满足时带稳定 `code` 的错误。只有观察到的事件和状态与期望匹配，`perform` 才返回 `ok: true`；点击生效不等于产品行为正确。
+`perform` 执行有序步骤列表。步骤要么是 `{ "kind": "click", "target" }`，要么是 `{ "kind": "expect", "expect": { "events", "state" } }`。列表以 click 开头，至少包含一个 expect，最多 12 步。expect 步骤等待最近一次点击 trace 中的事件类型，并等待当前点路径状态匹配。第一个未满足的期望会停止列表。
+
+命令结果报告 `ok`、action、最后一次点击产生的 `traceId`、验证时观察到的事件、其中的状态变化、逐步结果、证据产物，以及带稳定 `code` 和失败 `stepIndex` 的错误。只有全部期望成立，`perform` 才返回 `ok: true`；点击生效不等于产品行为正确。`timeoutMs` 是每个 expect 步骤的等待预算，不是整张列表的预算。
 
 ## 兼容性
 

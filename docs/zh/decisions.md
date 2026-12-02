@@ -40,15 +40,16 @@ D-010 在首次构建时被阻塞：`require("electron")` 返回包路径字符�
 
 ## T —— 协议
 
-| ID    | 决策                                                                                                  | 状态     | 实现 |
-| ----- | ----------------------------------------------------------------------------------------------------- | -------- | ---- |
-| T-001 | 每个事件一个 envelope：`seq`、`sessionId`、`traceId`、`spanId`、`source`、`type`、`payload`           | Accepted | Done |
-| T-002 | `traceId` 把一次用户操作与它引发的每个请求、状态变化和组件连接起来                                    | Accepted | Done |
-| T-003 | snapshot 中的组件用 `source: null` 表示未知，而不是缺分支；`R008` 报告它们                            | Accepted | Done |
-| T-004 | 不可序列化的状态会被安全处理（`Date`、`Map`、`Set`、循环引用），绝不抛出                              | Accepted | Done |
-| T-005 | 信号同时返回 pass 和 fail；只有失败项带证据                                                           | Accepted | Done |
-| T-006 | `ContextDocument` 是协议 0.1 的加法投影：不新增事件类型、不升版本；cursor 是不透明的 session 快照指针 | Accepted | Done |
-| T-007 | `session.mode` 是路由判别字段：同 URL 替换按 mode 隔离，人类与 Agent session 可以共存；不需要新增字段 | Accepted | Done |
+| ID    | 决策                                                                                                                                                                   | 状态     | 实现 |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---- |
+| T-001 | 每个事件一个 envelope：`seq`、`sessionId`、`traceId`、`spanId`、`source`、`type`、`payload`                                                                            | Accepted | Done |
+| T-002 | `traceId` 把一次用户操作与它引发的每个请求、状态变化和组件连接起来                                                                                                     | Accepted | Done |
+| T-003 | snapshot 中的组件用 `source: null` 表示未知，而不是缺分支；`R008` 报告它们                                                                                             | Accepted | Done |
+| T-004 | 不可序列化的状态会被安全处理（`Date`、`Map`、`Set`、循环引用），绝不抛出                                                                                               | Accepted | Done |
+| T-005 | 信号同时返回 pass 和 fail；只有失败项带证据                                                                                                                            | Accepted | Done |
+| T-006 | `ContextDocument` 是协议 0.1 的加法投影：不新增事件类型、不升版本；cursor 是不透明的 session 快照指针                                                                  | Accepted | Done |
+| T-007 | `session.mode` 是路由判别字段：同 URL 替换按 mode 隔离，人类与 Agent session 可以共存；不需要新增字段                                                                  | Accepted | Done |
+| T-008 | `perform` 是有序的 click/expect 步骤列表：每个期望作用于最近一次点击的 trace，第一个失败即停止，`timeoutMs` 按每个期望计算；单 target 形状在 v0.1 前被替换，不保留别名 | Accepted | Done |
 
 ## 推迟
 

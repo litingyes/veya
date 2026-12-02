@@ -120,14 +120,15 @@ Signal R008 reports every component without a source location.
 
 ## `veya_perform` returns `ok: false`
 
-Read `error.code` and `error.missing`:
+Read `error.code`, `error.stepIndex` and `error.missing`:
 
-- `expectation_timeout` — the click happened, but the expected event or state never appeared. Check the expectation and the product flow. The full trace is still available through `veya_trace`.
-- `action_unavailable` — the target was not found or could not be clicked. Check the semantic id or selector.
-- `target_required` — the command was sent without a target.
+- `expectation_timeout` — the step at `stepIndex` did not see the expected events or state within `timeoutMs`. Check that step against the product flow; later steps did not run. The full trace is still available through `veya_trace`.
+- `action_unavailable` — the click target at `stepIndex` was not found or could not be clicked. Check the semantic id or selector.
+- `steps_required` — the perform command arrived without a steps list.
+- `target_required` — a click command was sent without a target.
 - `host_unavailable` — the operation needs a window to own the session and this hub has none.
 
-A successful click is not a successful behaviour. If the expected state is wrong, fix the expectation before assuming the product is broken.
+A successful click is not a successful behaviour. If the expected state is wrong, fix that step before assuming the product is broken.
 
 ## Signals are all passing
 

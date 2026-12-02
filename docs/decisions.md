@@ -38,15 +38,16 @@ D-010 was blocked in the first build: `require("electron")` returned the package
 
 ## T — Protocol
 
-| ID    | Decision                                                                                                                                               | Status   | Implementation |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | -------------- |
-| T-001 | One envelope per event: `seq`, `sessionId`, `traceId`, `spanId`, `source`, `type`, `payload`                                                           | Accepted | Done           |
-| T-002 | `traceId` links a user action to every request, state change and component it caused                                                                   | Accepted | Done           |
-| T-003 | Snapshots carry components with `source: null` rather than a missing branch; `R008` reports them                                                       | Accepted | Done           |
-| T-004 | Non-serialisable state is sanitised (`Date`, `Map`, `Set`, cycles), never thrown                                                                       | Accepted | Done           |
-| T-005 | Signals return pass and fail; only failures carry evidence                                                                                             | Accepted | Done           |
-| T-006 | `ContextDocument` is an additive projection in protocol 0.1: no new event types, no version bump; cursors are opaque, session-scoped snapshot pointers | Accepted | Done           |
-| T-007 | `session.mode` is a routing discriminator: same-URL replacement is scoped by mode, so human and agent sessions coexist; no new field was needed        | Accepted | Done           |
+| ID    | Decision                                                                                                                                                                                                                                                 | Status   | Implementation |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------- |
+| T-001 | One envelope per event: `seq`, `sessionId`, `traceId`, `spanId`, `source`, `type`, `payload`                                                                                                                                                             | Accepted | Done           |
+| T-002 | `traceId` links a user action to every request, state change and component it caused                                                                                                                                                                     | Accepted | Done           |
+| T-003 | Snapshots carry components with `source: null` rather than a missing branch; `R008` reports them                                                                                                                                                         | Accepted | Done           |
+| T-004 | Non-serialisable state is sanitised (`Date`, `Map`, `Set`, cycles), never thrown                                                                                                                                                                         | Accepted | Done           |
+| T-005 | Signals return pass and fail; only failures carry evidence                                                                                                                                                                                               | Accepted | Done           |
+| T-006 | `ContextDocument` is an additive projection in protocol 0.1: no new event types, no version bump; cursors are opaque, session-scoped snapshot pointers                                                                                                   | Accepted | Done           |
+| T-007 | `session.mode` is a routing discriminator: same-URL replacement is scoped by mode, so human and agent sessions coexist; no new field was needed                                                                                                          | Accepted | Done           |
+| T-008 | `perform` is an ordered list of click and expect steps: each expectation is scoped to the most recent click's trace, the first failure stops the list, and `timeoutMs` is per expectation; the single-target shape was replaced before v0.1, not aliased | Accepted | Done           |
 
 ## Deferred
 

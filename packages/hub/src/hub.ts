@@ -1,8 +1,8 @@
 import {
   PROTOCOL_VERSION,
   type ActionResult,
-  type Command,
   type EventEnvelope,
+  type Expectation,
   type JsonObject,
   type Session,
 } from "@veya/protocol";
@@ -68,10 +68,13 @@ function filterEvents(events: EventEnvelope[], query: EventQuery) {
   return selected;
 }
 
-function eventsOf(record: SessionRecord, traceId: string) {
-  return traceId
-    ? record.events.filter((event) => event.traceId === traceId)
-    : record.events;
+function scopedEvents(
+  record: SessionRecord,
+  scope: { traceId: string; fromIndex: number },
+) {
+  return record.events
+    .slice(scope.fromIndex)
+    .filter((event) => scope.traceId === "" || event.traceId === scope.traceId);
 }
 
 export function createHub(options: HubOptions = {}) {
@@ -127,10 +130,10 @@ export function createHub(options: HubOptions = {}) {
     return event;
   };
 
-  const waitForTrace = (
+  const waitForExpectation = (
     record: SessionRecord,
-    traceId: string,
-    expect: Command["expect"],
+    scope: { traceId: string; fromIndex: number },
+    expect: Expectation,
     timeoutMs: number,
   ) =>
     new Promise<{ events: EventEnvelope[]; missing: string[] }>((resolve) => {
@@ -151,7 +154,7 @@ export function createHub(options: HubOptions = {}) {
 
         unsubscribe?.();
 
-        const events = eventsOf(record, traceId);
+        const events = scopedEvents(record, scope);
 
         const { missing } = evaluateExpectation({
           events,
@@ -164,7 +167,7 @@ export function createHub(options: HubOptions = {}) {
 
       const check = () => {
         const { missing } = evaluateExpectation({
-          events: eventsOf(record, traceId),
+          events: scopedEvents(record, scope),
           state: record.snapshot?.state ?? {},
           expect,
         });
@@ -277,8 +280,7 @@ export function createHub(options: HubOptions = {}) {
 
       const result: ActionResult = await executeCommand({
         command,
-        now,
-        state: () => record.snapshot?.state ?? {},
+        mark: () => record.events.length,
         click: async (target) => {
           const channel = channels.get(id);
 
@@ -309,8 +311,8 @@ export function createHub(options: HubOptions = {}) {
 
           return artifactId;
         },
-        wait: (traceId, expect, timeoutMs) =>
-          waitForTrace(record, traceId, expect, timeoutMs),
+        wait: (scope, expect, timeoutMs) =>
+          waitForExpectation(record, scope, expect, timeoutMs),
         ...(host
           ? {
               navigate: (url: string) => host.navigate(url),

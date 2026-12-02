@@ -22,6 +22,8 @@ export * from "./rules.ts";
 
 export * from "./action.ts";
 
+export * from "./perform.ts";
+
 export * from "./snapshot.ts";
 
 export * from "./context.ts";

@@ -14,15 +14,15 @@ evidence into a budgeted brief, and an MCP endpoint hands the result to any agen
 
 | Layer                                           | Package             | State                   |
 | ----------------------------------------------- | ------------------- | ----------------------- |
-| Protocol (events, snapshots, signals, commands) | `@veya/protocol`    | done, 31 tests          |
+| Protocol (events, snapshots, signals, commands) | `@veya/protocol`    | done, 36 tests          |
 | In-app sensor core                              | `@veya/runtime`     | done, 31 tests          |
 | React boundaries and state bridge               | `@veya/react`       | done, 7 tests           |
 | Vite injection and JSX source annotation        | `@veya/vite-plugin` | done, 9 tests           |
 | CDP client over an injectable target            | `@veya/cdp`         | done, 8 tests           |
-| Sessions, evidence store, commands, context     | `@veya/hub`         | done, 12 tests          |
+| Sessions, evidence store, commands, context     | `@veya/hub`         | done, 20 tests          |
 | Deterministic signals R001–R008                 | `@veya/signals`     | done, 8 tests           |
 | Budgeted context brief and diffs                | `@veya/context`     | done, 21 tests          |
-| Ten MCP tools over Streamable HTTP              | `@veya/mcp`         | done, 7 tests           |
+| Ten MCP tools over Streamable HTTP              | `@veya/mcp`         | done, 10 tests          |
 | Electron console, human and agent windows       | `apps/desktop`      | built, acceptance green |
 | Instrumented dashboard fixture                  | `apps/demo`         | done, 4 tests           |
 
@@ -117,8 +117,9 @@ GitHub Actions.
 
 v0.1, pre-release, not published. The loop is verified end to end: an instrumented Vite +
 React app reports components with source locations, the hub joins them with requests and
-state changes, the signal rules name the planted defects with evidence, and `perform`
-answers `ok: false` when the product never satisfies an expectation. See
+state changes, the signal rules name the planted defects with evidence, and `perform` runs
+an ordered click-and-expect list, stopping at the first unmet expectation with its step
+index. See
 `docs/decisions.md` for what is deferred.
 
 Licensed under Apache-2.0.

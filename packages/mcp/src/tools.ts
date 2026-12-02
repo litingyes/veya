@@ -1,6 +1,10 @@
 import { type McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { CONTEXT_BUDGET, jsonObjectSchema } from "@veya/protocol";
+import {
+  CONTEXT_BUDGET,
+  PERFORM_LIMITS,
+  performStepsSchema,
+} from "@veya/protocol";
 import { type VeyaOperations } from "./ops.ts";
 
 const sessionArg = z
@@ -179,29 +183,30 @@ export function defineVeyaTools(server: McpServer, ops: VeyaOperations) {
   server.registerTool(
     "veya_perform",
     {
-      title: "Perform an action and verify it",
+      title: "Perform a verified flow",
       description:
-        "Click a semantic target, then wait for the expected events and state. A click that lands is not a behaviour that worked.",
+        'Run an ordered list of steps: { kind: "click", target } clicks a semantic id or CSS selector, { kind: "expect", expect: { events?, state? } } waits for the trace of that click and the current state. Start with a click and include at least one expect. The first unmet expectation stops the list and reports its index, the missing checks and the events seen so far. A click that lands is not a behaviour that worked.',
       inputSchema: {
         sessionId: sessionArg,
-        target: z
-          .string()
-          .describe("Semantic id, e.g. project.create, or a CSS selector"),
-        expect: z
-          .object({
-            events: z.array(z.string()).optional(),
-            state: jsonObjectSchema.optional(),
-          })
-          .optional(),
-        timeoutMs: z.number().int().positive().max(60_000).optional(),
+        steps: performStepsSchema.describe(
+          `Ordered steps: a click first, at least one expect, at most ${PERFORM_LIMITS.maxSteps} steps`,
+        ),
+        timeoutMs: z
+          .number()
+          .int()
+          .positive()
+          .max(PERFORM_LIMITS.maxTimeoutMs)
+          .optional()
+          .describe(
+            `Wait budget for each expect step; defaults to ${PERFORM_LIMITS.defaultTimeoutMs} ms`,
+          ),
       },
     },
-    async ({ sessionId, target, expect, timeoutMs }) =>
+    async ({ sessionId, steps, timeoutMs }) =>
       json(
         await ops.perform({
           sessionId,
-          target,
-          ...(expect ? { expect } : {}),
+          steps,
           ...(timeoutMs ? { timeoutMs } : {}),
         }),
       ),

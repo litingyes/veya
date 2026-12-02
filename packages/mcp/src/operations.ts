@@ -112,8 +112,7 @@ export function createHubOperations(options: {
     perform: async (input) =>
       services.command(requiredSession(services, input.sessionId), {
         kind: "perform",
-        target: input.target,
-        ...(input.expect ? { expect: input.expect } : {}),
+        steps: input.steps,
         ...(input.timeoutMs ? { timeoutMs: input.timeoutMs } : {}),
       }),
     navigate: async (input) =>

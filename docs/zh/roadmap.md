@@ -16,12 +16,12 @@
 - [x] 英文与简体中文对外文档站
 - [x] 针对真实 Electron 应用的验收套件全绿
 
-## M1 —— 上下文编译（进行中）
+## M1 —— 上下文编译（已完成）
 
 - [x] 增量上下文 diff：`veya_context` 的 baseline 与 diff 两种文档。
 - [x] 有预算的上下文：默认 8 KiB、UTF-8 字节、显式 `omitted` 与 `next`。
 - [x] 带独立 profile 的 Agent 窗口，与人类窗口分开。
-- [ ] `perform` 的期望表达为小型声明式步骤列表。
+- [x] `perform` 表达为有序 click/expect 步骤列表，并返回逐步结果。
 
 ## M2 —— 判断
 

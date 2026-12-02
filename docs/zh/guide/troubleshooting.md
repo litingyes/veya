@@ -120,14 +120,15 @@ ELECTRON_MIRROR=https://registry.npmmirror.com/-/binary/electron/ pnpm install
 
 ## `veya_perform` 返回 `ok: false`
 
-读 `error.code` 和 `error.missing`：
+读 `error.code`、`error.stepIndex` 和 `error.missing`：
 
-- `expectation_timeout` —— 点击发生了，但预期的事件或状态没有出现。检查期望和产品流程。完整 trace 仍可通过 `veya_trace` 读取。
-- `action_unavailable` —— 没找到目标，或者点击失败。检查语义 id 或 selector。
-- `target_required` —— 发送 command 时没有 target。
+- `expectation_timeout` —— `stepIndex` 指向的步骤在 `timeoutMs` 内没有看到预期事件或状态。对照产品流程检查该步骤；后续步骤没有执行。完整 trace 仍可通过 `veya_trace` 读取。
+- `action_unavailable` —— `stepIndex` 指向的点击目标没找到，或者点击失败。检查语义 id 或 selector。
+- `steps_required` —— perform command 没有携带步骤列表。
+- `target_required` —— click command 没有携带 target。
 - `host_unavailable` —— 操作需要一个拥有该 session 的窗口，但当前 hub 没有。
 
-点击成功不等于行为成功。如果期望状态写错了，先修期望，再判断产品是否有问题。
+点击成功不等于行为成功。如果期望状态写错了，先修那一步，再判断产品是否有问题。
 
 ## 信号全部 pass
 

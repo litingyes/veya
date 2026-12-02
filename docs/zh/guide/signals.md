@@ -125,11 +125,16 @@ host 会调整拥有该 session 的窗口尺寸（默认是 Agent 窗口），�
 {
   "tool": "veya_perform",
   "arguments": {
-    "target": "project.create",
-    "expect": {
-      "events": ["interaction.started", "state.changed"],
-      "state": { "dashboard.dialogOpen": true }
-    }
+    "steps": [
+      { "kind": "click", "target": "project.create" },
+      {
+        "kind": "expect",
+        "expect": {
+          "events": ["interaction.started", "state.changed"],
+          "state": { "dashboard.dialogOpen": true }
+        }
+      }
+    ]
   }
 }
 ```

@@ -102,21 +102,34 @@ describe("veya acceptance", () => {
   });
 
   it("records a causal chain when a project is created", async () => {
-    const opened = await command({ kind: "click", target: "project.create" });
-
     const created = await command({
       kind: "perform",
-      target: "dialog.confirm",
-      expect: {
-        events: ["network.request.completed", "state.changed"],
-        state: { "dashboard.projectCount": 1 },
-      },
+      steps: [
+        { kind: "click", target: "project.create" },
+        {
+          kind: "expect",
+          expect: { state: { "dashboard.dialogOpen": true } },
+        },
+        { kind: "click", target: "dialog.confirm" },
+        {
+          kind: "expect",
+          expect: {
+            events: ["network.request.completed", "state.changed"],
+            state: { "dashboard.projectCount": 1 },
+          },
+        },
+      ],
       timeoutMs: 5_000,
     });
 
-    expect(opened.ok).toBe(true);
     expect(created.ok).toBe(true);
     expect(created.traceId).toBeTruthy();
+    expect(created.steps).toHaveLength(4);
+    expect(created.steps.every((step: { ok: boolean }) => step.ok)).toBe(true);
+
+    expect(
+      created.stateChanges.map((change: { path: string }) => change.path),
+    ).toContain("dashboard.projectCount");
 
     const chain = await hubJson(
       ready.hub,
@@ -135,19 +148,25 @@ describe("veya acceptance", () => {
   });
 
   it("refuses an expectation the product never satisfies", async () => {
-    const opened = await command({ kind: "click", target: "project.create" });
-
     const refused = await command({
       kind: "perform",
-      target: "dialog.confirm",
-      expect: { events: ["signal.raised"] },
+      steps: [
+        { kind: "click", target: "project.create" },
+        {
+          kind: "expect",
+          expect: { state: { "dashboard.dialogOpen": true } },
+        },
+        { kind: "click", target: "dialog.confirm" },
+        { kind: "expect", expect: { events: ["signal.raised"] } },
+      ],
       timeoutMs: 800,
     });
 
-    expect(opened.ok).toBe(true);
     expect(refused.ok).toBe(false);
     expect(refused.error.code).toBe("expectation_timeout");
+    expect(refused.error.stepIndex).toBe(3);
     expect(refused.error.missing).toEqual(["event:signal.raised"]);
+    expect(refused.steps).toHaveLength(4);
   });
 
   it("finds the planted defects with evidence", async () => {
@@ -217,8 +236,13 @@ describe("veya acceptance", () => {
 
     const opened = await command({
       kind: "perform",
-      target: "project.create",
-      expect: { state: { "dashboard.dialogOpen": true } },
+      steps: [
+        { kind: "click", target: "project.create" },
+        {
+          kind: "expect",
+          expect: { state: { "dashboard.dialogOpen": true } },
+        },
+      ],
       timeoutMs: 5_000,
     });
 
@@ -235,8 +259,13 @@ describe("veya acceptance", () => {
 
     const closed = await command({
       kind: "perform",
-      target: "dialog.cancel",
-      expect: { state: { "dashboard.dialogOpen": false } },
+      steps: [
+        { kind: "click", target: "dialog.cancel" },
+        {
+          kind: "expect",
+          expect: { state: { "dashboard.dialogOpen": false } },
+        },
+      ],
       timeoutMs: 5_000,
     });
 
@@ -282,8 +311,13 @@ describe("veya acceptance", () => {
 
     const opened = await commandFor(agentSessionId, {
       kind: "perform",
-      target: "project.create",
-      expect: { state: { "dashboard.dialogOpen": true } },
+      steps: [
+        { kind: "click", target: "project.create" },
+        {
+          kind: "expect",
+          expect: { state: { "dashboard.dialogOpen": true } },
+        },
+      ],
       timeoutMs: 5_000,
     });
 

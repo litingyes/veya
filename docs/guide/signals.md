@@ -127,11 +127,16 @@ Use `veya_trace` with the trace from the related event, or `veya_events` filtere
 {
   "tool": "veya_perform",
   "arguments": {
-    "target": "project.create",
-    "expect": {
-      "events": ["interaction.started", "state.changed"],
-      "state": { "dashboard.dialogOpen": true }
-    }
+    "steps": [
+      { "kind": "click", "target": "project.create" },
+      {
+        "kind": "expect",
+        "expect": {
+          "events": ["interaction.started", "state.changed"],
+          "state": { "dashboard.dialogOpen": true }
+        }
+      }
+    ]
   }
 }
 ```

@@ -9,9 +9,32 @@ import { textOf } from "../text.ts";
 export function createServers(options: {
   services: HubServices;
   fallback?: FallbackHandler;
+  allowedOrigins?: string[];
   attachRuntime: (socket: RuntimeLink) => (raw: string) => void;
 }) {
+  const allowedOrigins = new Set(options.allowedOrigins ?? []);
+
   const httpServer = createServer((req, res) => {
+    const origin = req.headers.origin;
+
+    if (origin !== undefined && allowedOrigins.has(origin)) {
+      res.setHeader("access-control-allow-origin", origin);
+
+      res.setHeader("vary", "origin");
+
+      if (req.method === "OPTIONS") {
+        res.setHeader("access-control-allow-methods", "GET,POST,OPTIONS");
+
+        res.setHeader("access-control-allow-headers", "content-type");
+
+        res.statusCode = 204;
+
+        res.end();
+
+        return;
+      }
+    }
+
     void handleRequest(options.services, options.fallback, req, res);
   });
 

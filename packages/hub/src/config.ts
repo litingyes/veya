@@ -22,6 +22,7 @@ export interface HubOptions {
   host?: HubHost;
   hostFor?: (session: Session) => HubHost | undefined;
   fallback?: FallbackHandler;
+  allowedOrigins?: string[];
   logger?: (message: string) => void;
   now?: () => number;
 }

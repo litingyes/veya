@@ -30,6 +30,7 @@ beforeAll(async () => {
     port: 0,
     dataDir: ".veya/test-hub",
     contextHistory: 2,
+    allowedOrigins: ["http://127.0.0.1:5174"],
   });
 
   wsUrl = hub.url.replace("http", "ws");
@@ -225,6 +226,42 @@ describe("hub", () => {
     ).toBe(true);
 
     socket.close();
+  });
+
+  it("answers CORS only for the configured renderer origin", async () => {
+    const origin = "http://127.0.0.1:5174";
+
+    const allowed = await fetch(`${hub.url}/v1/health`, {
+      headers: { origin },
+    });
+
+    expect(allowed.headers.get("access-control-allow-origin")).toBe(origin);
+    expect(allowed.headers.get("vary")).toBe("origin");
+
+    const foreign = await fetch(`${hub.url}/v1/health`, {
+      headers: { origin: "http://127.0.0.1:9999" },
+    });
+
+    expect(foreign.headers.get("access-control-allow-origin")).toBeNull();
+
+    const preflight = await fetch(`${hub.url}/v1/sessions`, {
+      method: "OPTIONS",
+      headers: {
+        origin,
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "content-type",
+      },
+    });
+
+    expect(preflight.status).toBe(204);
+
+    expect(preflight.headers.get("access-control-allow-methods")).toBe(
+      "GET,POST,OPTIONS",
+    );
+
+    expect(preflight.headers.get("access-control-allow-headers")).toBe(
+      "content-type",
+    );
   });
 
   it("stores events and filters them by type and sequence", async () => {

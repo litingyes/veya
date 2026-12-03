@@ -90,6 +90,8 @@ export default defineConfig({
         "warn",
         {
           allow: {
+            "apps/desktop/src/components/ui/card.tsx": 7,
+            "apps/desktop/src/components/ui/select.tsx": 10,
             "apps/desktop/src/hub.ts": 9,
             "packages/mcp/src/ops.ts": 11,
             "packages/protocol/src/index.ts": 15,

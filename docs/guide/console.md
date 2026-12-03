@@ -11,7 +11,7 @@ The Veya app opens three windows:
 - **Agent product** — the same page in a separate persistent profile (`persist:veya-agent`). Agent actions default here.
 - **Console** — a read-only view of one session.
 
-The console is for a human watching the loop. It is not a control surface: actions belong to the agent through MCP or to the HTTP command API. The Session picker at the top chooses which session the panels follow; it defaults to the human session and can switch to the agent session.
+The console is for a human watching the loop. It is not a control surface: actions belong to the agent through MCP or to the HTTP command API. The Session picker at the top chooses which session the panels follow; it defaults to the human session and can switch to the agent session. The console uses the shadcn/ui Nova preset — neutral colors, Inter and Lucide — on a dark theme.
 
 ## Panels
 

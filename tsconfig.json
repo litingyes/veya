@@ -17,6 +17,7 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "paths": {
+      "@/*": ["./apps/desktop/src/*"],
       "@veya/protocol": ["./packages/protocol/src/index.ts"],
       "@veya/context": ["./packages/context/src/index.ts"],
       "@veya/runtime": ["./packages/runtime/src/index.ts"],

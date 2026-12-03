@@ -25,18 +25,22 @@
 | D-010 | Electron 主进程由 `vite-plugin-electron` 构建；应用拥有产品窗口、控制台、hub 和 MCP host                                                                                                                                  | Accepted | Done；`test/e2e` 绿 |
 | D-011 | 上下文按需编译成带预算的简报：`@veya/context` 投影最新 snapshot 与事件，hub 保存有界快照历史供 cursor 使用，控制台读取同一份文档                                                                                          | Accepted | Done                |
 | D-012 | 桌面应用打开默认 profile 的人类产品窗口，以及使用 `persist:veya-agent` 的 Agent 产品窗口；preload 标记窗口类型，`session.mode` 把命令路由到对应 host，MCP 默认操作 Agent session，控制台默认跟随人类 session 并提供选择器 | Accepted | Done                |
+| D-013 | hub 只对桌面应用传给 `serveHub` 的 renderer origin 返回 CORS 头，使控制台能从 Vite dev server 轮询 hub；其他 origin 不返回 CORS 头                                                                                        | Accepted | Done                |
 
 D-010 在首次构建时被阻塞：`require("electron")` 返回包路径字符串，ESM named exports 缺失。`vite-plugin-electron` 现在负责构建主进程，验收套件直接驱动真实应用。
 
 ## V —— 工具链
 
-| ID    | 决策                                                                                                                               | 状态     | 实现 |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------- | -------- | ---- |
-| V-010 | Vite+ 是工具链：一个 `vite.config.ts` 承载 fmt、lint、staged、run 和 test；`vp check` = Oxfmt + Oxlint + tsrs                      | Accepted | Done |
-| V-011 | 启用 landmines 规则并设置 `denyWarnings: true`；内置 Oxlint 限定在 correctness、suspicious 和 perf                                 | Accepted | Done |
-| V-012 | Node 直接运行 TypeScript；测试从 `vite-plus/test` 导入；不单独依赖 vitest                                                          | Accepted | Done |
-| V-013 | `test/`（单数）只放跨功能套件；单元测试与被测对象放在一起                                                                          | Accepted | Done |
-| V-014 | 对外文档是 VitePress 1.6 站点，内容来自 `docs/`：英文在根目录，中文在 `zh/`，内部计划排除，i18n parity 和生产构建纳入 `pnpm check` | Accepted | Done |
+| ID    | 决策                                                                                                                                                                                             | 状态     | 实现 |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ---- |
+| V-010 | Vite+ 是工具链：一个 `vite.config.ts` 承载 fmt、lint、staged、run 和 test；`vp check` = Oxfmt + Oxlint + tsrs                                                                                    | Accepted | Done |
+| V-011 | 启用 landmines 规则并设置 `denyWarnings: true`；内置 Oxlint 限定在 correctness、suspicious 和 perf                                                                                               | Accepted | Done |
+| V-012 | Node 直接运行 TypeScript；测试从 `vite-plus/test` 导入；不单独依赖 vitest                                                                                                                        | Accepted | Done |
+| V-013 | `test/`（单数）只放跨功能套件；单元测试与被测对象放在一起                                                                                                                                        | Accepted | Done |
+| V-014 | 对外文档是 VitePress 1.6 站点，内容来自 `docs/`：英文在根目录，中文在 `zh/`，内部计划排除，i18n parity 和生产构建纳入 `pnpm check`                                                               | Accepted | Done |
+| V-015 | 控制台 UI 使用 shadcn/ui 与 Tailwind CSS v4，由 preset `b0`（Nova、neutral、Inter、Lucide）在 Base UI 上生成；组件源码 vendored 在 `apps/desktop/src/components/ui`，控制台保持深色 neutral 主题 | Accepted | Done |
+
+`@/*` 指向 `apps/desktop/src`，且不设 `baseUrl`（tsrs 遇到 `baseUrl` 会跳过类型检查）；因此手写的 `@/` 导入带显式 `.tsx`/`.ts` 后缀，与仓库的 `nodenext` 解析一致。之后用 `shadcn add` 新增的组件，其 `@/` 导入也需要同样的后缀。
 
 ## T —— 协议
 

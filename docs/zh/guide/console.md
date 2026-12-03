@@ -11,7 +11,7 @@ Veya 应用会打开三个窗口：
 - **Agent 产品窗口**：同一页面，使用独立的持久 profile（`persist:veya-agent`）。Agent 操作默认落在这里。
 - **控制台**：某一个 session 的只读视图。
 
-控制台给人看闭环用，不是操作面板。操作由 Agent 通过 MCP 发起，或者走 HTTP command API。顶部的 Session 选择器决定面板跟随哪个 session；默认跟随人类 session，也可以切到 Agent session。
+控制台给人看闭环用，不是操作面板。操作由 Agent 通过 MCP 发起，或者走 HTTP command API。顶部的 Session 选择器决定面板跟随哪个 session；默认跟随人类 session，也可以切到 Agent session。控制台使用 shadcn/ui 的 Nova 预设：neutral 配色、Inter 与 Lucide，深色主题。
 
 ## 面板
 

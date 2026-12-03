@@ -62,8 +62,25 @@ function log(message: string) {
   process.stdout.write(`veya:hub ${message}\n`);
 }
 
+function originOf(url: string | undefined) {
+  if (!url) {
+    return undefined;
+  }
+
+  const parsed = new URL(url);
+
+  return parsed.protocol === "http:" || parsed.protocol === "https:"
+    ? parsed.origin
+    : undefined;
+}
+
 async function bootstrap() {
   const preloadPath = path.join(app.getAppPath(), "dist-electron/preload.mjs");
+
+  const renderer =
+    process.env.VITE_DEV_SERVER_URL ?? process.env.VEYA_RENDERER_URL;
+
+  const rendererOrigin = originOf(renderer);
 
   const createProductWindow = (title: string, agent: boolean) =>
     new BrowserWindow({
@@ -115,6 +132,7 @@ async function bootstrap() {
     port,
     logger: log,
     fallback: createMcpHandler(operations),
+    ...(rendererOrigin ? { allowedOrigins: [rendererOrigin] } : {}),
   });
 
   wireWindow(human, "human");
@@ -209,9 +227,6 @@ async function bootstrap() {
   if (process.env.VEYA_WAIT_FOR_SESSION === "1") {
     await waitForSessions();
   }
-
-  const renderer =
-    process.env.VITE_DEV_SERVER_URL ?? process.env.VEYA_RENDERER_URL;
 
   if (renderer) {
     await consoleWindow.loadURL(renderer);

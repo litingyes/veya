@@ -438,6 +438,9 @@ export async function serveHub(
   const servers = createServers({
     services: hub.services,
     ...(options.fallback ? { fallback: options.fallback } : {}),
+    ...(options.allowedOrigins
+      ? { allowedOrigins: options.allowedOrigins }
+      : {}),
     attachRuntime: hub.attachRuntime,
   });
 

@@ -23,18 +23,22 @@
 | D-010 | The Electron main process is built by `vite-plugin-electron`; the app owns the product windows, the console, the hub and the MCP host                                                                                                                                                                      | Accepted | Done; `test/e2e` is green |
 | D-011 | Context is compiled on demand into a budgeted brief: `@veya/context` projects the latest snapshot and events, the hub keeps a bounded snapshot history for cursors, and the console reads the same document                                                                                                | Accepted | Done                      |
 | D-012 | The desktop app opens a human product window in the default profile and an agent product window in `persist:veya-agent`; the preload stamps the window kind, `session.mode` routes commands to the owning host, MCP defaults to the agent session, and the console follows the human session with a picker | Accepted | Done                      |
+| D-013 | The hub answers CORS only for the renderer origin the desktop app passes to `serveHub`, so the console can poll the hub from the Vite dev server; every other origin gets no CORS header                                                                                                                   | Accepted | Done                      |
 
 D-010 was blocked in the first build: `require("electron")` returned the package path string and ESM named exports were absent. `vite-plugin-electron` now builds the main process, and the acceptance suite drives the real app.
 
 ## V — Toolchain
 
-| ID    | Decision                                                                                                                                                                                          | Status   | Implementation |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------- |
-| V-010 | Vite+ is the toolchain: one `vite.config.ts` holds fmt, lint, staged, run and test; `vp check` = Oxfmt + Oxlint + tsrs                                                                            | Accepted | Done           |
-| V-011 | landmines rules enabled with `denyWarnings: true`; built-in Oxlint limited to correctness, suspicious and perf                                                                                    | Accepted | Done           |
-| V-012 | Node runs the TypeScript directly; tests import from `vite-plus/test`; no separate vitest dependency                                                                                              | Accepted | Done           |
-| V-013 | `test/` (singular) holds cross-functional suites only; unit tests live beside their subject                                                                                                       | Accepted | Done           |
-| V-014 | The public docs are a VitePress 1.6 site generated from `docs/`: English at the root, Chinese under `zh/`, internal plans excluded, and i18n parity plus the production build run in `pnpm check` | Accepted | Done           |
+| ID    | Decision                                                                                                                                                                                                                                            | Status   | Implementation |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------- |
+| V-010 | Vite+ is the toolchain: one `vite.config.ts` holds fmt, lint, staged, run and test; `vp check` = Oxfmt + Oxlint + tsrs                                                                                                                              | Accepted | Done           |
+| V-011 | landmines rules enabled with `denyWarnings: true`; built-in Oxlint limited to correctness, suspicious and perf                                                                                                                                      | Accepted | Done           |
+| V-012 | Node runs the TypeScript directly; tests import from `vite-plus/test`; no separate vitest dependency                                                                                                                                                | Accepted | Done           |
+| V-013 | `test/` (singular) holds cross-functional suites only; unit tests live beside their subject                                                                                                                                                         | Accepted | Done           |
+| V-014 | The public docs are a VitePress 1.6 site generated from `docs/`: English at the root, Chinese under `zh/`, internal plans excluded, and i18n parity plus the production build run in `pnpm check`                                                   | Accepted | Done           |
+| V-015 | The console UI is shadcn/ui on Tailwind CSS v4, generated from preset `b0` (Nova, neutral, Inter, Lucide) with Base UI primitives; component source is vendored under `apps/desktop/src/components/ui` and the console keeps the dark neutral theme | Accepted | Done           |
+
+`@/*` maps to `apps/desktop/src` without `baseUrl`, because tsrs skips type checking when a tsconfig sets one; authored `@/` imports therefore carry an explicit `.tsx`/`.ts` extension, matching the repo's `nodenext` resolution. Components added later with `shadcn add` need the same extension on their `@/` imports.
 
 ## T — Protocol
 

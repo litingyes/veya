@@ -1,9 +1,26 @@
+import { type ReactNode } from "react";
 import {
   type ContextDocument,
   type EventEnvelope,
   type Signal,
   type Snapshot,
 } from "@veya/protocol";
+import { Badge } from "@/components/ui/badge.tsx";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card.tsx";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty.tsx";
+import { ScrollArea } from "@/components/ui/scroll-area.tsx";
+import { Separator } from "@/components/ui/separator.tsx";
 
 export interface SessionSummary {
   id: string;
@@ -16,39 +33,79 @@ export interface SessionSummary {
   replacedBy: string | null;
 }
 
+const severityVariants = {
+  critical: "destructive",
+  high: "default",
+  medium: "secondary",
+  low: "outline",
+} as const;
+
+function Panel(props: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>{props.title}</CardTitle>
+        {props.action ? <CardAction>{props.action}</CardAction> : null}
+      </CardHeader>
+      <CardContent>{props.children}</CardContent>
+    </Card>
+  );
+}
+
+function PanelEmpty(props: { title: string; description: string }) {
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle>{props.title}</EmptyTitle>
+        <EmptyDescription>{props.description}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
 export function LivePanel(props: {
   session: SessionSummary | null;
   snapshot: Snapshot | null;
 }) {
   return (
-    <section className="panel">
-      <h2>Session</h2>
+    <Panel title="Session">
       {props.session ? (
-        <dl className="facts">
-          <dt>Route</dt>
-          <dd>{props.session.route}</dd>
-          <dt>Mode</dt>
-          <dd>{props.session.mode}</dd>
-          <dt>Channels</dt>
+        <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-sm">
+          <dt className="text-muted-foreground">Route</dt>
+          <dd className="truncate font-mono text-xs">{props.session.route}</dd>
+          <dt className="text-muted-foreground">Mode</dt>
           <dd>
-            runtime {props.session.runtime ? "on" : "off"} · cdp{" "}
-            {props.session.cdp ? "on" : "off"}
+            <Badge variant="secondary">{props.session.mode}</Badge>
           </dd>
-          <dt>Viewport</dt>
+          <dt className="text-muted-foreground">Channels</dt>
+          <dd className="flex flex-wrap gap-1">
+            <Badge variant={props.session.runtime ? "secondary" : "outline"}>
+              runtime {props.session.runtime ? "on" : "off"}
+            </Badge>
+            <Badge variant={props.session.cdp ? "secondary" : "outline"}>
+              cdp {props.session.cdp ? "on" : "off"}
+            </Badge>
+          </dd>
+          <dt className="text-muted-foreground">Viewport</dt>
           <dd>
             {props.snapshot
               ? `${props.snapshot.viewport.width}×${props.snapshot.viewport.height}`
               : "—"}
           </dd>
-          <dt>Events</dt>
+          <dt className="text-muted-foreground">Events</dt>
           <dd>{props.session.events}</dd>
         </dl>
       ) : (
-        <p className="muted">
-          No product session yet. Open a url in the product window.
-        </p>
+        <PanelEmpty
+          title="No session"
+          description="Open a url in the product window."
+        />
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -56,21 +113,30 @@ export function TimelinePanel(props: { events: EventEnvelope[] }) {
   const recent = props.events.slice(-12).toReversed();
 
   return (
-    <section className="panel">
-      <h2>Timeline</h2>
+    <Panel title="Timeline">
       {recent.length === 0 ? (
-        <p className="muted">No events recorded.</p>
+        <PanelEmpty
+          title="No events"
+          description="No event has been recorded for this session."
+        />
       ) : (
-        <ol className="timeline">
-          {recent.map((event) => (
-            <li key={event.id}>
-              <span className="type">{event.type}</span>
-              <span className="trace">{event.traceId}</span>
-            </li>
-          ))}
-        </ol>
+        <ScrollArea className="h-64 pr-3">
+          <ol className="grid gap-3">
+            {recent.map((event) => (
+              <li
+                key={event.id}
+                className="grid gap-1 border-l-2 border-border pl-3"
+              >
+                <span className="font-mono text-xs">{event.type}</span>
+                <span className="truncate font-mono text-[11px] text-muted-foreground">
+                  {event.traceId}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </ScrollArea>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -78,58 +144,75 @@ export function InspectorPanel(props: { snapshot: Snapshot | null }) {
   const components = props.snapshot?.components ?? [];
 
   return (
-    <section className="panel">
-      <h2>Components</h2>
+    <Panel title="Components">
       {components.length === 0 ? (
-        <p className="muted">No components reported.</p>
+        <PanelEmpty
+          title="No components"
+          description="The runtime has not reported any component."
+        />
       ) : (
-        <ul className="components">
-          {components.map((component) => (
-            <li key={component.id}>
-              <strong>{component.name ?? component.type}</strong>
-              <span className="source">
-                {component.source
-                  ? `${component.source.file}:${component.source.line}`
-                  : "no source"}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <ScrollArea className="h-72 pr-3">
+          <ul className="divide-y divide-border">
+            {components.map((component) => (
+              <li
+                key={component.id}
+                className="grid gap-0.5 py-2 first:pt-0 last:pb-0"
+              >
+                <span className="text-sm">
+                  {component.name ?? component.type}
+                </span>
+                <span className="truncate font-mono text-[11px] text-muted-foreground">
+                  {component.source
+                    ? `${component.source.file}:${component.source.line}`
+                    : "no source"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </ScrollArea>
       )}
-    </section>
+    </Panel>
   );
 }
 
 export function ContextPanel(props: { context: ContextDocument | null }) {
   const context = props.context;
 
-  if (!context) {
-    return (
-      <section className="panel">
-        <h2>Agent context</h2>
-        <p className="muted">No agent brief yet.</p>
-      </section>
-    );
-  }
-
-  const brief = context.baseline ? "baseline" : `diff since ${context.since}`;
-
   return (
-    <section className="panel">
-      <h2>Agent context</h2>
-      <dl className="facts">
-        <dt>Brief</dt>
-        <dd>{brief}</dd>
-        <dt>Budget</dt>
-        <dd>
-          {context.budget.usedBytes} / {context.budget.maxBytes} bytes
-          {context.budget.truncated ? " · truncated" : ""}
-        </dd>
-        <dt>Cursor</dt>
-        <dd>{context.cursor}</dd>
-      </dl>
-      <pre className="context">{JSON.stringify(context, null, 2)}</pre>
-    </section>
+    <Panel title="Agent context">
+      {context ? (
+        <div className="grid gap-3">
+          <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-sm">
+            <dt className="text-muted-foreground">Brief</dt>
+            <dd>
+              {context.baseline ? "baseline" : `diff since ${context.since}`}
+            </dd>
+            <dt className="text-muted-foreground">Budget</dt>
+            <dd className="flex flex-wrap items-center gap-1.5">
+              <span>
+                {context.budget.usedBytes} / {context.budget.maxBytes} bytes
+              </span>
+              {context.budget.truncated ? (
+                <Badge variant="destructive">truncated</Badge>
+              ) : null}
+            </dd>
+            <dt className="text-muted-foreground">Cursor</dt>
+            <dd className="truncate font-mono text-xs">{context.cursor}</dd>
+          </dl>
+          <Separator />
+          <ScrollArea className="h-64 rounded-lg bg-muted/40">
+            <pre className="p-3 font-mono text-[11px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">
+              {JSON.stringify(context, null, 2)}
+            </pre>
+          </ScrollArea>
+        </div>
+      ) : (
+        <PanelEmpty
+          title="No brief"
+          description="No agent brief has been compiled for this session."
+        />
+      )}
+    </Panel>
   );
 }
 
@@ -137,23 +220,36 @@ export function SignalsPanel(props: { signals: Signal[] }) {
   const failing = props.signals.filter((signal) => signal.status === "fail");
 
   return (
-    <section className="panel">
-      <h2>Signals ({failing.length} failing)</h2>
+    <Panel
+      title="Signals"
+      action={
+        <Badge variant={failing.length > 0 ? "destructive" : "secondary"}>
+          {failing.length} failing
+        </Badge>
+      }
+    >
       {failing.length === 0 ? (
-        <p className="muted">No deterministic finding.</p>
+        <PanelEmpty
+          title="No finding"
+          description="No deterministic signal is failing."
+        />
       ) : (
-        <ul className="signals">
+        <ul className="grid gap-4">
           {failing.map((signal) => (
-            <li key={signal.id} data-severity={signal.severity}>
-              <strong>
-                {signal.rule} · {signal.title}
-              </strong>
-              <span>{signal.summary}</span>
-              <span className="hint">{signal.fixHint}</span>
+            <li key={signal.id} className="grid gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={severityVariants[signal.severity]}>
+                  {signal.severity}
+                </Badge>
+                <span className="font-mono text-xs">{signal.rule}</span>
+                <span className="text-sm font-medium">{signal.title}</span>
+              </div>
+              <p className="text-sm text-muted-foreground">{signal.summary}</p>
+              <p className="text-xs text-muted-foreground">{signal.fixHint}</p>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }

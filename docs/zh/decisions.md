@@ -26,6 +26,7 @@
 | D-011 | 上下文按需编译成带预算的简报：`@veya/context` 投影最新 snapshot 与事件，hub 保存有界快照历史供 cursor 使用，控制台读取同一份文档                                                                                          | Accepted | Done                |
 | D-012 | 桌面应用打开默认 profile 的人类产品窗口，以及使用 `persist:veya-agent` 的 Agent 产品窗口；preload 标记窗口类型，`session.mode` 把命令路由到对应 host，MCP 默认操作 Agent session，控制台默认跟随人类 session 并提供选择器 | Accepted | Done                |
 | D-013 | hub 只对桌面应用传给 `serveHub` 的 renderer origin 返回 CORS 头，使控制台能从 Vite dev server 轮询 hub；其他 origin 不返回 CORS 头                                                                                        | Accepted | Done                |
+| D-014 | 视觉比较在隐藏的参考窗口中进行，使用同一 viewport：设计 tokens、computed CSS、几何和可选文本，附活页面与参考页面截图。参考窗口保持惰性且从不注册 session；比较串行执行，保留最近一次完成的报告                            | Accepted | Done                |
 
 D-010 在首次构建时被阻塞：`require("electron")` 返回包路径字符串，ESM named exports 缺失。`vite-plugin-electron` 现在负责构建主进程，验收套件直接驱动真实应用。
 
@@ -54,11 +55,13 @@ D-010 在首次构建时被阻塞：`require("electron")` 返回包路径字符�
 | T-006 | `ContextDocument` 是协议 0.1 的加法投影：不新增事件类型、不升版本；cursor 是不透明的 session 快照指针                                                                  | Accepted | Done |
 | T-007 | `session.mode` 是路由判别字段：同 URL 替换按 mode 隔离，人类与 Agent session 可以共存；不需要新增字段                                                                  | Accepted | Done |
 | T-008 | `perform` 是有序的 click/expect 步骤列表：每个期望作用于最近一次点击的 trace，第一个失败即停止，`timeoutMs` 按每个期望计算；单 target 形状在 v0.1 前被替换，不保留别名 | Accepted | Done |
+| T-009 | `veya_visual` 是协议 0.1 的加法查询：新增报告类型和 `R009`，不新增事件类型、不升版本；最近一次完成的报告保存在 session 上，由 `R009` 报告                              | Accepted | Done |
 
 ## 推迟
 
 - Scenario DSL 和故障注入。
 - 以人工评审校准的 LLM 视觉与 UX 评审。
+- 像素级视觉 diff、设计图导入、命名视觉基线和需要鉴权的参考页面。
 - 状态空间探索和回归生成。
 - Electron Web 运行时之外的桌面和移动运行时。
 - 应用打包、SQLite、OpenTelemetry 导出。

@@ -20,11 +20,12 @@ Positioning:
 
 ## Surfaces
 
-1. **Desktop app** — the environment: human and agent product windows, console, hub, MCP endpoint.
+1. **Desktop app** — the environment: human and agent product windows, a hidden reference window, console, hub, MCP endpoint.
 2. **Runtime SDK** — `@veya/runtime`, `@veya/react`, `@veya/vite-plugin`, development only.
 3. **Agent interface** — `@veya/mcp` over Streamable HTTP, and the same tools over stdio.
 4. **Agent context** — `@veya/context`, the budgeted brief and incremental diff an agent reads by default.
 5. **Quality** — `@veya/signals`, deterministic rules with evidence.
+6. **Reference comparison** — `veya_visual`, numeric differences in tokens, computed CSS and geometry against a reference page, with screenshots.
 
 ## Goals
 
@@ -32,6 +33,7 @@ Positioning:
 - An agent gets a small, source-linked brief by default and only what changed on the next read.
 - A defect is reported with proof: trace, component, request, source file, artefact.
 - A performed action is verified by product behaviour, not by the fact that a click landed.
+- An agent can compare the running screen with a reference build, with design tokens and computed CSS, and see what differs.
 - The same evidence serves the human console and the agent interface.
 - An agent navigates and acts in its own window, with its own profile, without hijacking the human window.
 
@@ -41,6 +43,7 @@ Positioning:
 - Any page that is not a Vite + React app with the plugin installed (those degrade to
   black-box and say so).
 - LLM visual or UX judges. Deterministic signals first; judgement later and separately.
+- Pixel-level visual diff and design-file import. The reference comparison is numeric and needs a reachable reference page.
 - A scenario DSL, fault injection, state-space exploration.
 - Packaging, signing and distribution of the desktop app.
 - Publishing any package to npm.

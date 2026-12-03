@@ -3,6 +3,7 @@ import {
   type ContextDocument,
   type EventEnvelope,
   type Snapshot,
+  type VisualReport,
 } from "@veya/protocol";
 import {
   Select,
@@ -20,6 +21,7 @@ import {
   TimelinePanel,
   type SessionSummary,
 } from "./panels.tsx";
+import { VisualPanel } from "./visual-panel.tsx";
 
 export function App() {
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
@@ -28,6 +30,7 @@ export function App() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [events, setEvents] = useState<EventEnvelope[]>([]);
   const [context, setContext] = useState<ContextDocument | null>(null);
+  const [visual, setVisual] = useState<VisualReport | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +77,8 @@ export function App() {
       setEvents(stream.events);
 
       setContext(brief.context);
+
+      setVisual(detail.visual);
     };
 
     void tick();
@@ -145,6 +150,7 @@ export function App() {
           </div>
           <div className="grid gap-4">
             <SignalsPanel signals={context?.signals ?? []} />
+            <VisualPanel report={visual} />
           </div>
         </div>
       </div>

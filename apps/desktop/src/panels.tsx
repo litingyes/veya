@@ -1,4 +1,3 @@
-import { type ReactNode } from "react";
 import {
   type ContextDocument,
   type EventEnvelope,
@@ -6,21 +5,9 @@ import {
   type Snapshot,
 } from "@veya/protocol";
 import { Badge } from "@/components/ui/badge.tsx";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card.tsx";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty.tsx";
 import { ScrollArea } from "@/components/ui/scroll-area.tsx";
 import { Separator } from "@/components/ui/separator.tsx";
+import { Panel, PanelEmpty } from "./panel.tsx";
 
 export interface SessionSummary {
   id: string;
@@ -39,33 +26,6 @@ const severityVariants = {
   medium: "secondary",
   low: "outline",
 } as const;
-
-function Panel(props: {
-  title: string;
-  action?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle>{props.title}</CardTitle>
-        {props.action ? <CardAction>{props.action}</CardAction> : null}
-      </CardHeader>
-      <CardContent>{props.children}</CardContent>
-    </Card>
-  );
-}
-
-function PanelEmpty(props: { title: string; description: string }) {
-  return (
-    <Empty>
-      <EmptyHeader>
-        <EmptyTitle>{props.title}</EmptyTitle>
-        <EmptyDescription>{props.description}</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  );
-}
 
 export function LivePanel(props: {
   session: SessionSummary | null;

@@ -528,8 +528,57 @@ describe("hub", () => {
       `${hub.url}/v1/sessions/ses_signals/signals`,
     ).then((res) => res.json());
 
-    expect(response.signals).toHaveLength(8);
+    expect(response.signals).toHaveLength(9);
     expect(response.signals[0]?.rule).toBe("R001");
+
+    socket.close();
+  });
+
+  it("answers a visual comparison without a host and validates the request", async () => {
+    const { socket } = await connect(
+      "ses_visual",
+      "http://127.0.0.1:5173/visual",
+    );
+
+    const body = {
+      reference: "http://127.0.0.1:5173/?reference=1",
+      targets: [{ target: "dashboard.revenue" }],
+    };
+
+    const compared = await fetch(`${hub.url}/v1/sessions/ses_visual/visual`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    const report = await compared.json();
+
+    expect(compared.status).toBe(200);
+    expect(report.ok).toBe(false);
+    expect(report.error.code).toBe("host_unavailable");
+    expect(report.artifacts).toBeUndefined();
+
+    const invalid = await fetch(`${hub.url}/v1/sessions/ses_visual/visual`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...body, targets: [] }),
+    });
+
+    expect(invalid.status).toBe(400);
+
+    const detail = await fetch(`${hub.url}/v1/sessions/ses_visual`).then(
+      (res) => res.json(),
+    );
+
+    expect(detail.visual).toBeNull();
+
+    const missing = await fetch(`${hub.url}/v1/sessions/ses_missing/visual`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    expect(missing.status).toBe(404);
 
     socket.close();
   });

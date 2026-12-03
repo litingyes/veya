@@ -141,6 +141,7 @@ file, request or artefact that proves it.
 | `R006` | Interactive control without a name | medium   |
 | `R007` | Low text contrast                  | low      |
 | `R008` | Component without source mapping   | low      |
+| `R009` | Reference design mismatch          | medium   |
 
 ## Commands
 
@@ -158,6 +159,63 @@ observed while verifying, the state changes among them, per-step outcomes, any e
 artefacts, and an error with a stable `code` and the failing `stepIndex`. `perform` answers
 `ok: true` only when every expectation held; a click that lands is not a product behaviour
 that works. `timeoutMs` is the wait budget for each expect step, not the whole list.
+
+## Visual comparison
+
+The desktop app keeps one hidden reference window. `POST /v1/sessions/:id/visual` loads a
+reference page in that window and compares it with the live page at the same viewport. The
+reference window has its own in-memory profile and never registers a session: the preload
+marks it `reference`, and the runtime stays inert in that window.
+
+A request is:
+
+```json
+{
+  "reference": "http://127.0.0.1:5173/?reference=1",
+  "targets": [
+    {
+      "target": "[data-veya-id=\"dashboard.revenue\"] .muted",
+      "compareText": false
+    }
+  ],
+  "viewport": { "width": 1440, "height": 900 },
+  "timeoutMs": 10000,
+  "tolerancePx": 1
+}
+```
+
+`reference` is an http(s) URL. `targets` holds 1–12 entries; each target is a semantic
+`data-veya-id` or a CSS selector, with optional `properties` (the computed CSS properties
+to compare; a curated visual set by default) and `compareText` (default false). `viewport`
+defaults to 1440×900; `timeoutMs` is the total load and settle budget (default 10000,
+maximum 30000); `tolerancePx` is the geometry tolerance (default 1, maximum 8). The live
+window is resized to the viewport, like a layout probe. The reference page is loaded fresh
+for every comparison.
+
+The probe returns, for each page, the CSS custom properties computed on the document root
+(up to 200 names, `tokensTruncated` when there are more), and for each target its found
+flag, bounds, the requested computed styles, optional text, the closest `data-veya-id` and
+the closest `data-veya-loc`. The comparison is numeric: tokens by name; styles by exact
+computed string; bounds by x/y/width/height within `tolerancePx`; text only when requested.
+A target missing on either side is a mismatch. The live and reference actual viewports
+(width, height, dpr) must match; otherwise the report carries
+`error.code: "viewport_mismatch"` and no target comparison.
+
+A report has `ok`, the reference URL, the requested viewport, the comparison time,
+per-target `status` (`match`, `difference`, `missing_live`, `missing_reference` or
+`missing_both`), `componentId` and `source` for the live side, `differences` with `kind`
+(`style`, `geometry`, `text` or `missing_target`), `property`, `expected` and `actual`, the
+token changes (`changed`, `missing`, `extra`, `truncated`), the `mismatches` count (target
+differences plus changed and missing tokens; extra tokens are informational), two
+screenshot artefact ids (`artifacts.live`, `artifacts.reference`), and an optional `error`
+with a stable `code`. `ok` is true only when there is no error and no mismatch. Errors are
+`host_unavailable`, `reference_unavailable`, `reference_timeout`, `live_unavailable`,
+`probe_failed`, `capture_failed`, `viewport_mismatch` and `visual_failed`.
+
+The report is not an event and adds no event type. It is stored as the session's last
+completed visual comparison and is available in `GET /v1/sessions/:id` as `visual`; a
+comparison that ends in an error does not replace the last completed report. Rule `R009`
+reports a difference from the last completed comparison.
 
 ## Compatibility
 

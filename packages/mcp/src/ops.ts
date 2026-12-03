@@ -6,6 +6,8 @@ import {
   type PerformStep,
   type Signal,
   type Snapshot,
+  type VisualReport,
+  type VisualRequest,
 } from "@veya/protocol";
 import { type SessionSummary } from "@veya/hub";
 
@@ -54,6 +56,15 @@ export interface NavigateInput extends SessionTarget {
   url: string;
 }
 
+export interface VisualInput extends SessionTarget {
+  reference: string;
+  targets: VisualRequest["targets"];
+  viewport?: { width: number; height: number };
+  waitFor?: string;
+  timeoutMs?: number;
+  tolerancePx?: number;
+}
+
 export interface VeyaOperations {
   sessions(): Promise<SessionSummary[]>;
   inspect(input: InspectInput): Promise<Snapshot | null>;
@@ -67,4 +78,5 @@ export interface VeyaOperations {
   ): Promise<{ artifactId: string; url: string }>;
   perform(input: PerformInput): Promise<ActionResult>;
   navigate(input: NavigateInput): Promise<ActionResult>;
+  visual(input: VisualInput): Promise<VisualReport>;
 }

@@ -27,3 +27,7 @@ export * from "./perform.ts";
 export * from "./snapshot.ts";
 
 export * from "./context.ts";
+
+export * from "./visual.ts";
+
+export * from "./visual-report.ts";

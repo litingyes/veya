@@ -112,6 +112,20 @@ Evaluate the signal rules, including a mobile layout probe:
 }
 ```
 
+Compare the muted revenue text with the demo's reference variant. The live page uses the off-token `--color-muted: #9ca3af`; `/?reference=1` uses the design value `#6b7280`:
+
+```json
+{
+  "tool": "veya_visual",
+  "arguments": {
+    "reference": "http://127.0.0.1:5173/?reference=1",
+    "targets": [{ "target": "[data-veya-id=\"dashboard.revenue\"] .muted" }]
+  }
+}
+```
+
+The report names the token and computed `color` differences with the `RevenueChart.tsx` source and two screenshots. The hidden reference window never appears in `veya_sessions`.
+
 Perform a click and verify the result by product behaviour:
 
 ```json

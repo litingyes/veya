@@ -22,11 +22,15 @@ features:
     link: /zh/guide/instrument-your-app
     linkText: 接入应用
   - title: 确定性信号
-    details: R001–R008 把证据变成 finding，并附带 trace、组件、请求或产物。规则里没有模型参与。
+    details: R001–R009 把证据变成 finding，并附带 trace、组件、请求或产物。规则里没有模型参与。
     link: /zh/guide/signals
     linkText: 了解规则
+  - title: 参考比较
+    details: 在同一 viewport 下把活页面与参考构建比较：设计 tokens、computed CSS、几何和可选文本，带源码位置和截图。它是数值比较，不是像素评分。
+    link: /zh/guide/mcp
+    linkText: 比较页面
   - title: 面向 Agent 的 MCP
-    details: 在 127.0.0.1:7317/mcp 上通过 Streamable HTTP 提供十个工具。任何 MCP 客户端都能读取带预算的简报、检查、追踪、评估并操作正在运行的应用。
+    details: 在 127.0.0.1:7317/mcp 上通过 Streamable HTTP 提供十一个工具。任何 MCP 客户端都能读取带预算的简报、检查、追踪、评估、比较并操作正在运行的应用。
     link: /zh/guide/mcp
     linkText: 连接 Agent
 ---

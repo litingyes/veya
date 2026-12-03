@@ -234,6 +234,10 @@ runtime.start();
 
 You are then responsible for calling `runtime.start()`, for the provider tree and for keeping the runtime out of production bundles.
 
+## Reference windows
+
+The desktop app loads reference pages for `veya_visual` in a hidden window. Its preload exposes `window.veyaWindow.kind` as `reference`; the runtime checks it and does not start the transport or sensors in that window. The page renders normally and can be compared, but it never registers a session. The other kinds are `human` and `agent`. If you embed the runtime in a custom shell, set the same bridge value to keep a reference page out of the session list.
+
 ## Limitations
 
 - **No Fast Refresh.** Vite+ inlines Vite, so `@vitejs/plugin-react` has no `vite` package to resolve against. Saving a file causes a full reload.

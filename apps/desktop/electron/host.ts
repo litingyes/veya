@@ -1,16 +1,12 @@
 import { type BrowserWindow } from "electron";
 import { type CdpClient } from "@veya/cdp";
 import { type HubHost } from "@veya/hub";
-
-async function nextFrame(window: BrowserWindow) {
-  await window.webContents.executeJavaScript(
-    "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
-  );
-}
+import { nextFrame } from "./frames.ts";
 
 export function createHost(options: {
   product: BrowserWindow;
   cdp: CdpClient;
+  visual?: HubHost["visual"];
 }) {
   const { product, cdp } = options;
 
@@ -65,6 +61,7 @@ export function createHost(options: {
         })),
       };
     },
+    ...(options.visual ? { visual: options.visual } : {}),
   };
 
   return host;

@@ -1,8 +1,18 @@
 :root {
   color-scheme: light;
+  --color-surface: #ffffff;
+  --color-text: #11131a;
+  --color-muted: #9ca3af;
+  --color-border: #e3e5ea;
+  --radius-card: 10px;
+  --space-4: 16px;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: #11131a;
+  color: var(--color-text);
   background: #f5f6f8;
+}
+
+html[data-reference] {
+  --color-muted: #6b7280;
 }
 
 * {
@@ -40,7 +50,7 @@ h2 {
 
 .muted {
   margin: 0;
-  color: #6b7280;
+  color: var(--color-muted);
   font-size: 13px;
 }
 
@@ -65,10 +75,10 @@ h2 {
 
 .panel {
   min-width: 720px;
-  background: #ffffff;
-  border: 1px solid #e3e5ea;
-  border-radius: 10px;
-  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
 }
 
 .panel-head {
@@ -86,10 +96,10 @@ h2 {
 .stat {
   display: grid;
   gap: 4px;
-  padding: 16px;
-  background: #ffffff;
-  border: 1px solid #e3e5ea;
-  border-radius: 10px;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
 }
 
 .stat strong {

@@ -36,7 +36,7 @@ describe("evaluateSignals", () => {
       events: [],
     });
 
-    expect(signals).toHaveLength(8);
+    expect(signals).toHaveLength(9);
     expect(signals.every((signal) => signal.status === "pass")).toBe(true);
   });
 

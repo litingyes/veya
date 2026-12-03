@@ -12,19 +12,19 @@ evidence into a budgeted brief, and an MCP endpoint hands the result to any agen
 
 ## What exists today
 
-| Layer                                           | Package             | State                   |
-| ----------------------------------------------- | ------------------- | ----------------------- |
-| Protocol (events, snapshots, signals, commands) | `@veya/protocol`    | done, 36 tests          |
-| In-app sensor core                              | `@veya/runtime`     | done, 31 tests          |
-| React boundaries and state bridge               | `@veya/react`       | done, 7 tests           |
-| Vite injection and JSX source annotation        | `@veya/vite-plugin` | done, 9 tests           |
-| CDP client over an injectable target            | `@veya/cdp`         | done, 8 tests           |
-| Sessions, evidence store, commands, context     | `@veya/hub`         | done, 20 tests          |
-| Deterministic signals R001–R008                 | `@veya/signals`     | done, 8 tests           |
-| Budgeted context brief and diffs                | `@veya/context`     | done, 21 tests          |
-| Ten MCP tools over Streamable HTTP              | `@veya/mcp`         | done, 10 tests          |
-| Electron console, human and agent windows       | `apps/desktop`      | built, acceptance green |
-| Instrumented dashboard fixture                  | `apps/demo`         | done, 4 tests           |
+| Layer                                                 | Package             | State                   |
+| ----------------------------------------------------- | ------------------- | ----------------------- |
+| Protocol (events, snapshots, signals, commands)       | `@veya/protocol`    | done, 41 tests          |
+| In-app sensor core                                    | `@veya/runtime`     | done, 32 tests          |
+| React boundaries and state bridge                     | `@veya/react`       | done, 7 tests           |
+| Vite injection and JSX source annotation              | `@veya/vite-plugin` | done, 9 tests           |
+| CDP client over an injectable target                  | `@veya/cdp`         | done, 11 tests          |
+| Sessions, evidence store, commands, visual comparison | `@veya/hub`         | done, 29 tests          |
+| Deterministic signals R001–R009                       | `@veya/signals`     | done, 11 tests          |
+| Budgeted context brief and diffs                      | `@veya/context`     | done, 21 tests          |
+| Eleven MCP tools over Streamable HTTP                 | `@veya/mcp`         | done, 11 tests          |
+| Electron console, human and agent windows             | `apps/desktop`      | built, acceptance green |
+| Instrumented dashboard fixture                        | `apps/demo`         | done, 4 tests           |
 
 `pnpm check` is green: formatting, lint, type check, the unit tests, the bilingual docs check and the docs build. `pnpm test:e2e` drives a real Electron app through the whole loop.
 
@@ -51,7 +51,8 @@ Point an MCP client at the running app:
 ```
 
 The tools are `veya_sessions`, `veya_context`, `veya_inspect`, `veya_state`, `veya_events`,
-`veya_trace`, `veya_signals`, `veya_screenshot`, `veya_perform` and `veya_navigate`. Without
+`veya_trace`, `veya_signals`, `veya_visual`, `veya_screenshot`, `veya_perform` and
+`veya_navigate`. Without
 a `sessionId`, the tools use the newest agent session, so an agent navigating does not
 touch the human window; pass the human session id to read or act on it. The app serves MCP
 over HTTP; `@veya/mcp` also exports `serveMcpStdio` for embedders, but no CLI wraps it in
@@ -68,12 +69,16 @@ click in the product
         ↓
    hub evidence store (JSONL + artefacts)
         ↓
-   signals R001–R008 (deterministic, evidence attached)
+   signals R001–R009 (deterministic, evidence attached)
         ↓
    context compiler → budgeted brief, cursor for the next diff
         ↓
    MCP → the agent reads the chain and edits the source
 ```
+
+`veya_visual` adds a reference comparison to the same loop: a hidden window loads a
+reference page at the same viewport, compares design tokens, computed CSS, geometry and
+optional text, stores live/reference screenshots, and reports `R009` when the pages differ.
 
 ## Principles
 
@@ -119,7 +124,9 @@ v0.1, pre-release, not published. The loop is verified end to end: an instrument
 React app reports components with source locations, the hub joins them with requests and
 state changes, the signal rules name the planted defects with evidence, and `perform` runs
 an ordered click-and-expect list, stopping at the first unmet expectation with its step
-index. See
+index. `veya_visual` compares the live page with a reference page in a hidden window:
+design tokens, computed CSS, geometry and optional text, with source locations and
+screenshots, and a failing `R009` in the brief. See
 `docs/decisions.md` for what is deferred.
 
 Licensed under Apache-2.0.

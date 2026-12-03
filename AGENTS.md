@@ -4,10 +4,10 @@ Repository guidance for humans and coding agents working on Veya.
 
 ## What this repo is
 
-An agent development environment. One Electron app hosts the hub, the MCP endpoint and two
-product windows (human and agent, with separate profiles); packages are the protocol, the
-in-app sensors, the CDP client, the signal rules, the context compiler and the agent
-interface.
+An agent development environment. One Electron app hosts the hub, the MCP endpoint, two
+product windows (human and agent, with separate profiles) and a hidden reference window for
+visual comparison; packages are the protocol, the in-app sensors, the CDP client, the
+signal rules, the context compiler and the agent interface.
 
 ## Commands
 
@@ -54,23 +54,23 @@ not optional: the pre-commit hook runs `vp staged`.
 
 ## Package boundaries
 
-| Package             | Owns                               | Must not                               |
-| ------------------- | ---------------------------------- | -------------------------------------- |
-| `@veya/protocol`    | schemas, types, constants          | import any other `@veya/*`             |
-| `@veya/runtime`     | page sensors, state, transport     | import React or Electron               |
-| `@veya/react`       | React bindings                     | own transport or DOM scanning          |
-| `@veya/vite-plugin` | dev injection, JSX annotation      | import `vite` (it is inlined by Vite+) |
-| `@veya/cdp`         | CDP client over a target           | import Electron                        |
-| `@veya/hub`         | sessions, evidence, commands, HTTP | import Electron or MCP tools           |
-| `@veya/signals`     | deterministic rules                | perform IO                             |
-| `@veya/context`     | context compilation, budget, diffs | perform IO                             |
-| `@veya/mcp`         | tool definitions and transports    | own session state                      |
-| `apps/desktop`      | Electron assembly                  | contain product rules                  |
+| Package             | Owns                                                           | Must not                               |
+| ------------------- | -------------------------------------------------------------- | -------------------------------------- |
+| `@veya/protocol`    | schemas, types, constants                                      | import any other `@veya/*`             |
+| `@veya/runtime`     | page sensors, state, transport                                 | import React or Electron               |
+| `@veya/react`       | React bindings                                                 | own transport or DOM scanning          |
+| `@veya/vite-plugin` | dev injection, JSX annotation                                  | import `vite` (it is inlined by Vite+) |
+| `@veya/cdp`         | CDP client: input, screenshots, accessibility, computed styles | import Electron                        |
+| `@veya/hub`         | sessions, evidence, commands, visual comparison, HTTP          | import Electron or MCP tools           |
+| `@veya/signals`     | deterministic rules                                            | perform IO                             |
+| `@veya/context`     | context compilation, budget, diffs                             | perform IO                             |
+| `@veya/mcp`         | tool definitions and transports                                | own session state                      |
+| `apps/desktop`      | Electron assembly                                              | contain product rules                  |
 
 Only `apps/desktop` imports `electron`.
 
 ## Browser tests
 
-There is no Playwright. The Electron shell is driven through the hub HTTP API; a CDP client
-runs inside the app. Cold starts belong in `beforeAll` or the desktop bootstrap, never in a
-test body.
+There is no Playwright. The Electron shell is driven through the hub HTTP API, including
+the visual comparison route; a CDP client runs inside the app. Cold starts belong in
+`beforeAll` or the desktop bootstrap, never in a test body.

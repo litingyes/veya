@@ -234,6 +234,10 @@ runtime.start();
 
 这样你需要自己调用 `runtime.start()`、维护 Provider 树，并确保运行时不进入生产 bundle。
 
+## 参考窗口
+
+桌面应用为 `veya_visual` 在隐藏窗口中加载参考页面。它的 preload 把 `window.veyaWindow.kind` 暴露为 `reference`；运行时检查该值，并在该窗口中不启动 transport 或传感器。页面正常渲染、可以被比较，但从不注册 session。另外两种 kind 是 `human` 和 `agent`。如果自定义 shell 嵌入运行时，设置同样的 bridge 值，参考页面就不会进入 session 列表。
+
 ## 限制
 
 - **没有 Fast Refresh。** Vite+ 内联了 Vite，`@vitejs/plugin-react` 没有可解析的 `vite` 包。保存文件会整页刷新。

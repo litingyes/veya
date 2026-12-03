@@ -1,6 +1,6 @@
 ---
 title: MCP for agents
-description: Connect an MCP client to the running app and use the ten Veya tools.
+description: Connect an MCP client to the running app and use the eleven Veya tools.
 ---
 
 # MCP for agents
@@ -37,18 +37,19 @@ Call `veya_sessions` first when you need to choose a session explicitly. Each se
 
 ## Tools
 
-| Tool              | Arguments                                           | Returns                                                                                                                                         |
-| ----------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `veya_sessions`   | none                                                | Session summaries: id, URL, route, mode, start time, event count, channels and replacement id.                                                  |
-| `veya_context`    | `sessionId?`, `since?`, `maxBytes?`                 | A budgeted baseline or diff: failing signals, components with sources, state, diagnostics, events, `omitted` and `next`.                        |
-| `veya_inspect`    | `sessionId?`, `depth?`                              | The full semantic snapshot: protocol version, session, URL and route, viewport, component tree, business state, diagnostics and channel status. |
-| `veya_state`      | `sessionId?`, `path?`                               | The whole state map, or one dotted path such as `dashboard.projectCount`.                                                                       |
-| `veya_events`     | `sessionId?`, `since?`, `type?`, `trace?`, `limit?` | Recorded events, newest last. Default limit is 200; maximum is 1000.                                                                            |
-| `veya_trace`      | `sessionId?`, `traceId`                             | Every event sharing the trace id, ordered by sequence.                                                                                          |
-| `veya_signals`    | `sessionId?`, `viewport?`                           | Evaluated R001–R008 signals. A viewport triggers a layout and accessibility probe before evaluation.                                            |
-| `veya_screenshot` | `sessionId?`, `fullPage?`                           | `{ artifactId, url }` for a PNG of the window that owns the session.                                                                            |
-| `veya_perform`    | `sessionId?`, `steps`, `timeoutMs?`                 | An action result: `ok`, `action`, `traceId`, per-step outcomes, observed events, state changes and an error naming the failing step.            |
-| `veya_navigate`   | `sessionId?`, `url`                                 | An action result. The window that owns the session loads the URL; the default is the agent window.                                              |
+| Tool              | Arguments                                                                                   | Returns                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `veya_sessions`   | none                                                                                        | Session summaries: id, URL, route, mode, start time, event count, channels and replacement id.                                                  |
+| `veya_context`    | `sessionId?`, `since?`, `maxBytes?`                                                         | A budgeted baseline or diff: failing signals, components with sources, state, diagnostics, events, `omitted` and `next`.                        |
+| `veya_inspect`    | `sessionId?`, `depth?`                                                                      | The full semantic snapshot: protocol version, session, URL and route, viewport, component tree, business state, diagnostics and channel status. |
+| `veya_state`      | `sessionId?`, `path?`                                                                       | The whole state map, or one dotted path such as `dashboard.projectCount`.                                                                       |
+| `veya_events`     | `sessionId?`, `since?`, `type?`, `trace?`, `limit?`                                         | Recorded events, newest last. Default limit is 200; maximum is 1000.                                                                            |
+| `veya_trace`      | `sessionId?`, `traceId`                                                                     | Every event sharing the trace id, ordered by sequence.                                                                                          |
+| `veya_signals`    | `sessionId?`, `viewport?`                                                                   | Evaluated R001–R009 signals. A viewport triggers a layout and accessibility probe before evaluation.                                            |
+| `veya_visual`     | `sessionId?`, `reference`, `targets`, `viewport?`, `waitFor?`, `timeoutMs?`, `tolerancePx?` | A reference comparison: token and computed-style differences, geometry, optional text, source locations and screenshot artefacts.               |
+| `veya_screenshot` | `sessionId?`, `fullPage?`                                                                   | `{ artifactId, url }` for a PNG of the window that owns the session.                                                                            |
+| `veya_perform`    | `sessionId?`, `steps`, `timeoutMs?`                                                         | An action result: `ok`, `action`, `traceId`, per-step outcomes, observed events, state changes and an error naming the failing step.            |
+| `veya_navigate`   | `sessionId?`, `url`                                                                         | An action result. The window that owns the session loads the URL; the default is the agent window.                                              |
 
 ### `veya_context`
 
@@ -119,6 +120,26 @@ Without `viewport`, the rules evaluate the evidence already captured. With a vie
 ```
 
 See [Signals](/guide/signals) for what each rule needs.
+
+### `veya_visual`
+
+`veya_visual` compares the live page with a reference page at the same viewport. The reference is loaded in a hidden window with its own in-memory profile; it is not a session.
+
+```json
+{
+  "tool": "veya_visual",
+  "arguments": {
+    "reference": "http://127.0.0.1:5173/?reference=1",
+    "targets": [{ "target": "[data-veya-id=\"dashboard.revenue\"] .muted" }]
+  }
+}
+```
+
+Each target is a semantic `data-veya-id` or a CSS selector. `properties` narrows the computed styles compared; `compareText` adds a normalised text comparison. The tool returns the token changes, per-target differences with the reference value (`expected`), the live value (`actual`) and the live source, two screenshot artefact URLs, and `mismatches`. The comparison is numeric, not a pixel score. `R009` reports a completed comparison that found a difference.
+
+The tool resizes the live window to `viewport` (default 1440×900) and leaves it there. `waitFor` waits for a selector in both pages. `timeoutMs` (default 10000, maximum 30000) is the total load and settle budget; `tolerancePx` (default 1) is the geometry tolerance. A reference that cannot load returns `ok: false` with `error.code`; an error report does not replace the last completed report. Artefacts are served from `/v1/artifacts/<id>`.
+
+Use the human `sessionId` to compare the human window; the reference window stays hidden either way.
 
 ### `veya_screenshot`
 

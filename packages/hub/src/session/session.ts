@@ -3,6 +3,7 @@ import {
   type EventEnvelope,
   type Session,
   type Snapshot,
+  type VisualReport,
 } from "@veya/protocol";
 import { type LayoutProbe } from "@veya/signals";
 
@@ -17,6 +18,7 @@ export interface SessionRecord {
   snapshot: Snapshot | null;
   events: EventEnvelope[];
   probes: LayoutProbe | undefined;
+  visual: VisualReport | null;
   replacedBy: string | null;
 }
 
@@ -30,6 +32,7 @@ export function createSession(input: {
     snapshot: null,
     events: [],
     probes: undefined,
+    visual: null,
     replacedBy: null,
   };
 

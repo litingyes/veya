@@ -1,6 +1,6 @@
 ---
 title: Signals
-description: The deterministic rules R001–R008, their evidence, and what each one needs.
+description: The deterministic rules R001–R009, their evidence, and what each one needs.
 ---
 
 # Signals
@@ -12,7 +12,7 @@ A signal has:
 | Field      | Meaning                                                                                               |
 | ---------- | ----------------------------------------------------------------------------------------------------- |
 | `id`       | Stable id for this finding.                                                                           |
-| `rule`     | `R001`–`R008`.                                                                                        |
+| `rule`     | `R001`–`R009`.                                                                                        |
 | `severity` | `critical`, `high`, `medium` or `low`.                                                                |
 | `status`   | `pass` or `fail`.                                                                                     |
 | `title`    | The rule title.                                                                                       |
@@ -34,6 +34,7 @@ Signals are not a score and not an LLM judgement. They are rules over the eviden
 | R006 | Interactive control without a name | medium   | The accessibility probe finds an interactive control with no accessible name.                                                                 |
 | R007 | Low text contrast                  | low      | A contrast sample is below 4.5:1.                                                                                                             |
 | R008 | Component without source mapping   | low      | A reported component has `source: null`.                                                                                                      |
+| R009 | Reference design mismatch          | medium   | A completed `veya_visual` comparison found a token, style, geometry, text or missing-target difference.                                       |
 
 ## What each rule needs
 
@@ -44,6 +45,7 @@ Signals are not a score and not an LLM judgement. They are rules over the eviden
 | R005, R006 | A viewport probe: `veya_signals` with `viewport` while the Electron host is available.                                            |
 | R007       | Contrast samples. The bundled Electron host does not collect them in v0.1, so R007 reports a pass unless a host supplies samples. |
 | R008       | The component tree. No probe needed.                                                                                              |
+| R009       | A completed `veya_visual` comparison. Without one, the rule passes with “no visual comparison was captured”.                      |
 
 A pass for R005 without a viewport means "no layout probe was captured", not "the layout is correct". Pass `viewport` when you care about responsive layout.
 
@@ -93,6 +95,20 @@ Expected failures on a fresh session include:
 | The revenue failure is logged with `console.error`.               | R002 console error.                                          |
 
 The slow `/api/stats` request is recorded in diagnostics as a slow request, but it is not a signal in v0.1. The empty project list without guidance is a product gap, not a deterministic rule failure.
+
+The visual comparison is a separate step. The demo serves a reference variant at `/?reference=1` with the design value of `--color-muted` (`#6b7280`); the live page uses `#9ca3af`.
+
+```json
+{
+  "tool": "veya_visual",
+  "arguments": {
+    "reference": "http://127.0.0.1:5173/?reference=1",
+    "targets": [{ "target": "[data-veya-id=\"dashboard.revenue\"] .muted" }]
+  }
+}
+```
+
+The report names the token and computed `color` differences, the `RevenueChart.tsx` source and two screenshots. A later `veya_signals` or `veya_context` includes the failing `R009`.
 
 ## Read a finding
 
@@ -146,6 +162,8 @@ Use `veya_trace` with the trace from the related event, or `veya_events` filtere
 - Rules are deterministic. They do not judge aesthetics or UX quality.
 - R005 and R006 need the Electron host for a fresh probe.
 - R007 has no contrast samples from the bundled host in v0.1.
+- R009 reports the last completed visual comparison. Re-run `veya_visual` after a change; an error report does not replace the last completed report.
+- The visual comparison is numeric: tokens, computed CSS, geometry and optional text. It is not a pixel diff and does not import a design file.
 - A pass means the rule found nothing in the evidence it had. It does not prove the absence of a defect.
 
 ## Next

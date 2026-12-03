@@ -31,8 +31,8 @@ Veya answers all three in one environment because the app hosts the browser, the
 | --------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Desktop app     | `apps/desktop`                                      | Hosts the human and agent product windows, console, hub, MCP endpoint and CDP connections.                       |
 | Runtime SDK     | `@veya/runtime`, `@veya/react`, `@veya/vite-plugin` | Development-only sensors inside the page: components, state, interactions, network, errors and source locations. |
-| Agent interface | `@veya/mcp`                                         | Ten MCP tools over Streamable HTTP at `http://127.0.0.1:7317/mcp`.                                               |
-| Quality         | `@veya/signals`                                     | Deterministic rules R001–R008 with evidence.                                                                     |
+| Agent interface | `@veya/mcp`                                         | Eleven MCP tools over Streamable HTTP at `http://127.0.0.1:7317/mcp`.                                            |
+| Quality         | `@veya/signals`                                     | Deterministic rules R001–R009 with evidence.                                                                     |
 
 The product windows are real Chromium windows owned by the app. The human window uses the default profile; the agent window uses its own persistent profile. CDP reports what each page is; the runtime SDK reports what it means. The hub joins both channels into one session per window.
 
@@ -47,7 +47,7 @@ click in the product
         ↓
    hub evidence store (JSONL + artefacts)
         ↓
-   signals R001–R008 (deterministic, evidence attached)
+   signals R001–R009 (deterministic, evidence attached)
         ↓
    context compiler — budgeted brief, cursor for the next diff
         ↓
@@ -55,6 +55,8 @@ click in the product
 ```
 
 A trace is every event sharing a `traceId`, ordered by sequence. It is the causal chain an agent reads when it asks why the product did something.
+
+`veya_visual` adds a reference comparison to the same loop: it loads a reference page in a hidden window, compares tokens, computed CSS, geometry and optional text at the same viewport, and reports `R009` when the live page differs.
 
 ## Who it is for
 
@@ -68,17 +70,19 @@ A trace is every event sharing a `traceId`, ordered by sequence. It is the causa
 - Registers each instrumented Vite + React page as a session tagged `human` or `agent`.
 - Reports components with source locations, business state, interactions, network, errors and diagnostics.
 - Captures CDP evidence: screenshots, geometry, accessibility names and viewport probes.
-- Stores events and artefacts, and evaluates R001–R008.
-- Exposes ten MCP tools over HTTP.
+- Stores events and artefacts, and evaluates R001–R009.
+- Exposes eleven MCP tools over HTTP.
+- Compares the live page with a reference page at the same viewport: tokens, computed CSS, geometry and optional text, with source locations and screenshots.
 - Verifies an ordered click-and-expect step list as one action result.
 - Compiles a budgeted context brief with incremental diffs.
-- Renders a console with session, timeline, components, agent context and signals.
+- Renders a console with session, timeline, components, agent context, signals and the last reference comparison.
 
 ## What v0.1 does not do
 
 - It is not a Chromium fork and does not drive your everyday browser profile.
 - Only Vite + React apps with the plugin create a session in v0.1. A page without the runtime can load in either product window, but it has no component tree, state, events or source mapping to inspect.
 - There is no LLM visual or UX judge. Signals are deterministic; judgement is a later, separate layer.
+- There is no pixel-level visual diff and no design-file import. The reference comparison is numeric and needs a reachable reference page.
 - There is no scenario DSL, fault injection or state-space exploration yet.
 - There is no packaged, signed desktop build and no published npm package.
 - There is no shipped CLI in this checkout. The app is the entry point; MCP is the agent interface.

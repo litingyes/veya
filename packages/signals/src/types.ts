@@ -1,4 +1,8 @@
-import { type EventEnvelope, type Snapshot } from "@veya/protocol";
+import {
+  type EventEnvelope,
+  type Snapshot,
+  type VisualReport,
+} from "@veya/protocol";
 
 export interface LayoutProbe {
   overflow?: {
@@ -20,4 +24,5 @@ export interface SignalInput {
   snapshot: Snapshot;
   events: EventEnvelope[];
   probes?: LayoutProbe;
+  visual?: VisualReport;
 }

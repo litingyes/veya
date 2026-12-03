@@ -200,7 +200,7 @@ async function call(name: string, args: Record<string, unknown> = {}) {
 }
 
 describe("veya mcp tools", () => {
-  it("lists the ten tools an agent gets", async () => {
+  it("lists the eleven tools an agent gets", async () => {
     const tools = await client.listTools();
 
     expect(tools.tools.map((tool) => tool.name).toSorted()).toEqual([
@@ -214,6 +214,7 @@ describe("veya mcp tools", () => {
       "veya_signals",
       "veya_state",
       "veya_trace",
+      "veya_visual",
     ]);
 
     const perform = tools.tools.find((tool) => tool.name === "veya_perform");
@@ -221,6 +222,11 @@ describe("veya mcp tools", () => {
     expect(perform?.inputSchema.required).toEqual(["steps"]);
     expect(perform?.inputSchema.properties).toHaveProperty("steps");
     expect(perform?.inputSchema.properties).not.toHaveProperty("target");
+
+    const visual = tools.tools.find((tool) => tool.name === "veya_visual");
+
+    expect(visual?.inputSchema.required).toEqual(["reference", "targets"]);
+    expect(visual?.inputSchema.properties).toHaveProperty("tolerancePx");
   });
 
   it("returns the semantic snapshot with source locations", async () => {
@@ -246,11 +252,32 @@ describe("veya mcp tools", () => {
   it("evaluates the rules for the session", async () => {
     const signals = await call("veya_signals");
 
-    expect(signals).toHaveLength(8);
+    expect(signals).toHaveLength(9);
 
     expect(signals.map((signal: { rule: string }) => signal.rule)).toContain(
       "R004",
     );
+  });
+
+  it("answers a visual comparison without a window to compare", async () => {
+    const report = await call("veya_visual", {
+      sessionId: "ses_mcp",
+      reference: "http://127.0.0.1:5173/?reference=1",
+      targets: [{ target: "dashboard.revenue" }],
+    });
+
+    expect(report.ok).toBe(false);
+    expect(report.error.code).toBe("host_unavailable");
+
+    const rejected = await client.callTool({
+      name: "veya_visual",
+      arguments: {
+        reference: "http://127.0.0.1:5173/",
+        targets: [],
+      },
+    });
+
+    expect(rejected.isError).toBe(true);
   });
 
   it("returns a budgeted context baseline and then a diff", async () => {

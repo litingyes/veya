@@ -12,6 +12,7 @@ import { executeCommand } from "./command/command.ts";
 import { evaluateExpectation } from "./command/expect.ts";
 import { type HubOptions } from "./config.ts";
 import { createStore } from "./evidence/store.ts";
+import { filterEvents, scopedEvents } from "./events/query.ts";
 import { createServers } from "./http/server.ts";
 import { openStream } from "./http/stream.ts";
 import { createHistory } from "./context/history.ts";
@@ -22,11 +23,8 @@ import {
   type RuntimeLink,
   type SessionRecord,
 } from "./session/session.ts";
-import {
-  type EventQuery,
-  type HubServices,
-  type SessionSummary,
-} from "./services.ts";
+import { type HubServices, type SessionSummary } from "./services.ts";
+import { createVisualService } from "./visual/service.ts";
 import path from "node:path";
 
 function summary(record: SessionRecord) {
@@ -43,38 +41,6 @@ function summary(record: SessionRecord) {
   };
 
   return value;
-}
-
-function filterEvents(events: EventEnvelope[], query: EventQuery) {
-  const since = query.since;
-  let selected = events;
-
-  if (since !== undefined) {
-    selected = selected.filter((event) => event.seq > since);
-  }
-
-  if (query.type) {
-    selected = selected.filter((event) => event.type === query.type);
-  }
-
-  if (query.trace) {
-    selected = selected.filter((event) => event.traceId === query.trace);
-  }
-
-  if (query.limit !== undefined && selected.length > query.limit) {
-    selected = selected.slice(selected.length - query.limit);
-  }
-
-  return selected;
-}
-
-function scopedEvents(
-  record: SessionRecord,
-  scope: { traceId: string; fromIndex: number },
-) {
-  return record.events
-    .slice(scope.fromIndex)
-    .filter((event) => scope.traceId === "" || event.traceId === scope.traceId);
 }
 
 export function createHub(options: HubOptions = {}) {
@@ -184,6 +150,19 @@ export function createHub(options: HubOptions = {}) {
       check();
     });
 
+  const visual = createVisualService({
+    record: (id) => registry.get(id),
+    hostFor: hostOf,
+    store,
+    nextArtifact: () => {
+      artifactSeq += 1;
+
+      return `shot_${artifactSeq}`;
+    },
+    now,
+    notify,
+  });
+
   const services: HubServices = {
     health: () => ({
       ok: true,
@@ -215,6 +194,7 @@ export function createHub(options: HubOptions = {}) {
         snapshot: latest.snapshot,
         events: record.events,
         ...(record.probes ? { probes: record.probes } : {}),
+        ...(record.visual ? { visual: record.visual } : {}),
       });
 
       return compileContext({
@@ -267,6 +247,7 @@ export function createHub(options: HubOptions = {}) {
         snapshot: record.snapshot ?? degradedSnapshot(record.session),
         events: record.events,
         ...(probes ? { probes } : {}),
+        ...(record.visual ? { visual: record.visual } : {}),
       });
     },
     command: async (id, command) => {
@@ -324,6 +305,7 @@ export function createHub(options: HubOptions = {}) {
 
       return result;
     },
+    visual,
     artifact: (id) => store.artifactPath(id),
     stream: (id, res) => {
       const record = registry.get(id);

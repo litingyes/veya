@@ -5,11 +5,13 @@ description: 读取实时 session、时间线、组件、Agent 上下文和信�
 
 # 控制台
 
-Veya 应用会打开三个窗口：
+Veya 应用会打开三个可见窗口：
 
 - **人类产品窗口**：待开发页面，使用默认 profile。这是人使用的页面。
 - **Agent 产品窗口**：同一页面，使用独立的持久 profile（`persist:veya-agent`）。Agent 操作默认落在这里。
 - **控制台**：某一个 session 的只读视图。
+
+应用还保留一个隐藏的参考窗口供 `veya_visual` 使用。参考窗口使用独立的内存 profile，不会出现在 session 选择器里，也从不注册 session。
 
 控制台给人看闭环用，不是操作面板。操作由 Agent 通过 MCP 发起，或者走 HTTP command API。顶部的 Session 选择器决定面板跟随哪个 session；默认跟随人类 session，也可以切到 Agent session。控制台使用 shadcn/ui 的 Nova 预设：neutral 配色、Inter 与 Lucide，深色主题。
 
@@ -22,6 +24,7 @@ Veya 应用会打开三个窗口：
 | Components    | 运行时上报的根组件列表，显示 `name` 或 `type` 以及 `source:line`。`no source` 表示构建没有标注该组件。                                  |
 | Agent context | `veya_context` 返回的同一份 `ContextDocument`：cursor、UTF-8 预算、omitted 计数、失败信号、带源码的组件、状态、diagnostics 和最近事件。 |
 | Signals       | 来自该简报的当前失败信号，带严重级别、规则、摘要和修复提示。                                                                            |
+| Reference     | 最近一次完成的 `veya_visual` 比较：匹配/差异/错误、每个 target 的状态与源码及 expected → actual、token 变化和截图链接。                 |
 
 控制台每秒轮询一次 hub。它跟随选中的 session，默认是最新的人类 session；选择器可以切到 Agent session。控制台比产品慢最多一秒是正常的。轮询简报不会消耗或使 Agent 的上下文 cursor 失效。
 
@@ -32,6 +35,7 @@ Veya 应用会打开三个窗口：
 3. **Components** 告诉你页面如何描述自己。源码位置是构建标注出来的文件和行号。显示 `no source` 时，先按 [R008](/zh/guide/signals) 处理，不要猜。
 4. **Agent context** 就是 `veya_context` 返回的同一份文档，不是另一份摘要。可以在这里确认 Agent 实际会读到什么、用了多少字节、哪些内容被省略。
 5. **Signals** 来自这份简报。面板显示没有确定性 finding，表示规则通过，不表示产品一定没问题。需要新的 probe 时，带 viewport 调用 `veya_signals`；它会调整拥有该 session 的窗口。
+6. **Reference** 显示该 session 最近一次完成的 `veya_visual` 比较。面板只读：带参考 URL 调用 `veya_visual` 才会刷新。加载失败不会替换上一次完成的报告；面板继续显示旧比较及其时间。
 
 ## Session 与刷新
 
@@ -47,7 +51,7 @@ Veya 应用会打开三个窗口：
 
 ## 应该在哪里操作
 
-- 用 [MCP 工具](/zh/guide/mcp)检查、追踪、评估、截图、执行和导航。不传 `sessionId` 时默认操作最新的 Agent session，所以导航不会动人类窗口。
+- 用 [MCP 工具](/zh/guide/mcp)检查、追踪、评估、与参考页面比较、截图、执行和导航。不传 `sessionId` 时默认操作最新的 Agent session，所以导航不会动人类窗口。
 - 客户端不支持 MCP 时，用 HTTP command 端点：
 
 ```bash

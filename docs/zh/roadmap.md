@@ -25,7 +25,7 @@
 
 ## M2 —— 判断
 
-- 与参考设计做视觉比较，带 tokens 和 computed CSS。
+- [x] 与参考页面做视觉比较，带 tokens 和 computed CSS。
 - 任务模拟式 UX 评审，记录为证据而不是分数。
 - Scenario DSL，编译成协议里的 command。
 

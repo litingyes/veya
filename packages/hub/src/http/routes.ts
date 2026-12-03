@@ -1,6 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { type IncomingMessage, type ServerResponse } from "node:http";
-import { CONTEXT_BUDGET, commandSchema } from "@veya/protocol";
+import {
+  CONTEXT_BUDGET,
+  commandSchema,
+  visualRequestSchema,
+} from "@veya/protocol";
 import { type FallbackHandler } from "../config.ts";
 import { type HubServices } from "../services.ts";
 
@@ -150,6 +154,7 @@ export async function handleRequest(
     sendJson(res, 200, {
       session: record.session,
       snapshot: record.snapshot,
+      visual: record.visual,
       replacedBy: record.replacedBy,
     });
 
@@ -197,6 +202,24 @@ export async function handleRequest(
       method === "POST" ? viewportOf(await readJson(req)) : undefined;
 
     sendJson(res, 200, { signals: await services.signals(id, viewport) });
+
+    return;
+  }
+
+  if (segments[3] === "visual" && method === "POST") {
+    const body = await readJson(req);
+
+    try {
+      const request = visualRequestSchema.parse(body);
+
+      sendJson(res, 200, await services.visual(id, request));
+    } catch (error) {
+      fail(
+        res,
+        400,
+        error instanceof Error ? error.message : "Invalid visual request",
+      );
+    }
 
     return;
   }

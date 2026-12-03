@@ -3,7 +3,9 @@ import { z } from "zod";
 import {
   CONTEXT_BUDGET,
   PERFORM_LIMITS,
+  VISUAL_LIMITS,
   performStepsSchema,
+  visualRequestSchema,
 } from "@veya/protocol";
 import { type VeyaOperations } from "./ops.ts";
 
@@ -149,7 +151,7 @@ export function defineVeyaTools(server: McpServer, ops: VeyaOperations) {
     {
       title: "Run the deterministic checks",
       description:
-        "Evaluate rules R001-R008 against the current evidence and return signals with their evidence.",
+        "Evaluate rules R001-R009 against the current evidence and return signals with their evidence.",
       inputSchema: {
         sessionId: sessionArg,
         viewport: z
@@ -163,6 +165,37 @@ export function defineVeyaTools(server: McpServer, ops: VeyaOperations) {
     },
     async ({ sessionId, viewport }) =>
       json(await ops.signals({ sessionId, viewport })),
+  );
+
+  server.registerTool(
+    "veya_visual",
+    {
+      title: "Compare with the reference page",
+      description:
+        "Load a reference page in a hidden window at the same viewport as the live session and compare CSS custom properties, computed styles, element bounds and optional text. Returns source-linked expected/actual differences and live/reference screenshots; it is not a pixel score. A difference also fails R009. The reference window never becomes a session.",
+      inputSchema: {
+        sessionId: sessionArg,
+        reference: visualRequestSchema.shape.reference.describe(
+          "Absolute http(s) URL of the reference build",
+        ),
+        targets: visualRequestSchema.shape.targets.describe(
+          `1-${VISUAL_LIMITS.maxTargets} targets: a data-veya-id or CSS selector, optional computed properties and text comparison`,
+        ),
+        viewport: visualRequestSchema.shape.viewport.describe(
+          `Viewport for both windows; defaults to ${VISUAL_LIMITS.defaultViewport.width}x${VISUAL_LIMITS.defaultViewport.height}`,
+        ),
+        waitFor: visualRequestSchema.shape.waitFor.describe(
+          "Optional CSS selector to await in both pages",
+        ),
+        timeoutMs: visualRequestSchema.shape.timeoutMs.describe(
+          `Load and settle budget; defaults to ${VISUAL_LIMITS.defaultTimeoutMs} ms`,
+        ),
+        tolerancePx: visualRequestSchema.shape.tolerancePx.describe(
+          `Geometry tolerance; defaults to ${VISUAL_LIMITS.defaultTolerancePx}px`,
+        ),
+      },
+    },
+    async (input) => jsonCompact(await ops.visual(input)),
   );
 
   server.registerTool(

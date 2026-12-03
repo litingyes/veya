@@ -2,6 +2,7 @@ import {
   type ContextDocument,
   type EventEnvelope,
   type Snapshot,
+  type VisualReport,
 } from "@veya/protocol";
 import { type SessionSummary } from "./panels.tsx";
 
@@ -13,6 +14,7 @@ export interface SessionsPayload {
 
 export interface DetailPayload {
   snapshot: Snapshot | null;
+  visual: VisualReport | null;
 }
 
 export interface EventsPayload {
@@ -66,7 +68,13 @@ export async function getDetail(id: string) {
     ? JSON.parse(JSON.stringify(raw))
     : null;
 
-  const payload: DetailPayload = { snapshot };
+  const rawVisual = isRecord(data) ? data.visual : null;
+
+  const visual: VisualReport | null = isRecord(rawVisual)
+    ? JSON.parse(JSON.stringify(rawVisual))
+    : null;
+
+  const payload: DetailPayload = { snapshot, visual };
 
   return payload;
 }

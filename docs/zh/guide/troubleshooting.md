@@ -136,6 +136,7 @@ pass 可能只是规则没有证据可看。
 
 - R005 和 R006 需要 Electron host 可用时调用 `veya_signals` 并传 `viewport`。
 - v0.1 的内置 host 不为 R007 提供对比度样本，所以它默认 pass。
+- R009 需要一次完成的 `veya_visual`；没有比较时它以“未采集视觉比较”pass。
 - R003 和 R004 需要失败请求。还没加载数据的页面没有可报告的内容。
 - R008 只对应用真正上报的组件生效。没有任何组件的页面也没有可检查的对象。
 
@@ -148,6 +149,18 @@ pass 可能只是规则没有证据可看。
 关闭 DevTools 后重试。客户端会在下一次命令时重新 attach。v0.1 不会发出 `cdp.detached` 时间线事件，所以探测失败时应重试，而不是去时间线里找条目。
 
 独立 hub 没有可用的产品窗口，不能截图或运行 viewport 探测。
+
+## 视觉比较失败
+
+`veya_visual` 在报告里返回 `error.code`：
+
+- `host_unavailable` —— hub 没有可比较的参考窗口。内置桌面应用提供参考窗口；独立 hub 没有。
+- `reference_unavailable` 或 `reference_timeout` —— 参考 URL 在 `timeoutMs` 内无法加载或稳定。确认参考构建已启动并且应用可达。
+- `viewport_mismatch` —— 活页面和参考页面的实际内部尺寸不同，通常是滚动条差异。换一个两者都放得下的 viewport。
+- target 为 `missing_live`、`missing_reference` 或 `missing_both` —— 该页面里没有这个 selector 或 `data-veya-id`。使用两个页面共有的 target。
+- `live_unavailable`、`probe_failed` 或 `capture_failed` —— 某个窗口的 CDP 侧失败；关闭 DevTools 后重试。
+
+工具会把活窗口调整到 viewport 并保持在那里。参考窗口隐藏，且从不成为 session。错误报告不会替换上一次完成的比较；`R009` 继续报告上一次。像素级图像 diff 和设计文件导入不属于 v0.1。
 
 ## 控制台显示旧 session
 
@@ -182,6 +195,7 @@ session 由运行中的 hub 保存在内存里；即使 JSONL 文件还在，重
 - 没有 shipped CLI；MCP 是 HTTP。
 - 时间线里没有 `cdp.detached` 事件。
 - 内置 host 不为 R007 提供对比度样本。
+- 没有像素级视觉 diff 或设计文件导入；`veya_visual` 对可达的参考页面做数值比较。
 - 没有 Fast Refresh。
 - 没有 LLM 视觉或 UX 评审。
 

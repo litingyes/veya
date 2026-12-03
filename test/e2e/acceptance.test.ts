@@ -10,9 +10,37 @@ import {
 
 interface SessionRow {
   id: string;
+  url: string;
   mode: string;
   runtime: boolean;
   replacedBy: string | null;
+}
+
+interface VisualReportRow {
+  ok: boolean;
+  reference: string;
+  viewport: { width: number; height: number };
+  targets: Array<{
+    target: string;
+    status: string;
+    componentId?: string;
+    source?: { file: string } | null;
+    differences: Array<{
+      kind: string;
+      property: string;
+      expected: unknown;
+      actual: unknown;
+    }>;
+  }>;
+  tokens: {
+    changed: Array<{ name: string; expected: string; actual: string }>;
+    missing: string[];
+    extra: string[];
+    truncated: boolean;
+  };
+  mismatches: number;
+  artifacts?: { live: string; reference: string };
+  error?: { code: string; message: string };
 }
 
 let demo: Awaited<ReturnType<typeof startDemo>>;
@@ -77,6 +105,18 @@ async function commandFor(id: string, body: unknown) {
 
 async function command(body: unknown) {
   return commandFor(sessionId, body);
+}
+
+async function visualFor(id: string, request: unknown) {
+  const payload = await hubJson(ready.hub, `/v1/sessions/${id}/visual`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(request),
+  });
+
+  const report: VisualReportRow = JSON.parse(JSON.stringify(payload));
+
+  return report;
 }
 
 describe("veya acceptance", () => {
@@ -331,5 +371,128 @@ describe("veya acceptance", () => {
     expect(agentAfter?.viewport.width).toBeLessThan(600);
     expect(humanAfter?.viewport.width).toBe(humanBefore?.viewport.width);
     expect(humanAfter?.url).toBe(humanBefore?.url);
+  });
+
+  it("compares the page with a reference page and exposes the differences", async () => {
+    const request = {
+      reference: "http://127.0.0.1:5173/?reference=1",
+      viewport: { width: 1_440, height: 900 },
+      targets: [{ target: '[data-veya-id="dashboard.revenue"] .muted' }],
+      waitFor: "#root",
+    };
+
+    const report = await visualFor(agentSessionId, request);
+
+    expect(report.error).toBeUndefined();
+    expect(report.ok).toBe(false);
+    expect(report.mismatches).toBeGreaterThanOrEqual(2);
+
+    const target = report.targets[0];
+
+    expect(target?.status).toBe("difference");
+    expect(target?.componentId).toBe("dashboard.revenue");
+    expect(target?.source?.file).toBe("src/features/revenue/RevenueChart.tsx");
+
+    const color = target?.differences.find(
+      (difference) => difference.property === "color",
+    );
+
+    expect(color?.expected).toBe("rgb(107, 114, 128)");
+    expect(color?.actual).toBe("rgb(156, 163, 175)");
+
+    const token = report.tokens.changed.find(
+      (entry) => entry.name === "--color-muted",
+    );
+
+    expect(token?.name).toBe("--color-muted");
+    expect(token?.expected).not.toBe(token?.actual);
+
+    expect(report.artifacts?.live).toBeTruthy();
+    expect(report.artifacts?.reference).toBeTruthy();
+
+    const artifactIds = [
+      report.artifacts?.live,
+      report.artifacts?.reference,
+    ].filter((id): id is string => typeof id === "string");
+
+    expect(artifactIds).toHaveLength(2);
+
+    const artifacts = await Promise.all(
+      artifactIds.map(async (id) => {
+        const artifact = await fetch(`${ready.hub}/v1/artifacts/${id}`);
+
+        return {
+          status: artifact.status,
+          type: artifact.headers.get("content-type"),
+          bytes: (await artifact.arrayBuffer()).byteLength,
+        };
+      }),
+    );
+
+    for (const artifact of artifacts) {
+      expect(artifact.status).toBe(200);
+      expect(artifact.type).toBe("image/png");
+      expect(artifact.bytes).toBeGreaterThan(0);
+    }
+
+    const detail = await hubJson(ready.hub, `/v1/sessions/${agentSessionId}`);
+
+    expect(detail.visual?.reference).toBe(request.reference);
+
+    const evaluated = await hubJson(
+      ready.hub,
+      `/v1/sessions/${agentSessionId}/signals`,
+    );
+
+    const signals: Array<{
+      rule: string;
+      status: string;
+      summary: string;
+      evidence: { source?: { file?: string } | null; artifactId?: string };
+    }> = JSON.parse(JSON.stringify(evaluated.signals));
+
+    const finding = signals.find(
+      (signal) => signal.rule === "R009" && signal.status === "fail",
+    );
+
+    expect(finding?.summary).toContain("color");
+
+    expect(finding?.evidence.source?.file).toBe(
+      "src/features/revenue/RevenueChart.tsx",
+    );
+
+    expect(finding?.evidence.artifactId).toBe(report.artifacts?.live);
+
+    const brief = await hubJson(
+      ready.hub,
+      `/v1/sessions/${agentSessionId}/context`,
+    );
+
+    expect(
+      brief.context.signals.some(
+        (signal: { rule: string }) => signal.rule === "R009",
+      ),
+    ).toBe(true);
+
+    const sessions = await hubJson(ready.hub, "/v1/sessions");
+
+    const rows: SessionRow[] = JSON.parse(JSON.stringify(sessions.sessions));
+    const live = rows.filter((session) => session.replacedBy === null);
+
+    expect(live).toHaveLength(2);
+
+    expect(live.some((session) => session.url.includes("reference=1"))).toBe(
+      false,
+    );
+
+    const matched = await visualFor(agentSessionId, {
+      ...request,
+      reference: "http://127.0.0.1:5173/",
+    });
+
+    expect(matched.error).toBeUndefined();
+    expect(matched.ok).toBe(true);
+    expect(matched.mismatches).toBe(0);
+    expect(matched.targets[0]?.status).toBe("match");
   });
 });

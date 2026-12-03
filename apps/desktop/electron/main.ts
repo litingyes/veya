@@ -6,6 +6,7 @@ import { createHub, serveHub } from "@veya/hub";
 import { createHubOperations, createMcpHandler } from "@veya/mcp";
 import { createCdpTarget } from "./cdp-target.ts";
 import { createHost } from "./host.ts";
+import { createVisualGate, createVisualProbe } from "./visual.ts";
 
 process.stdout.write(
   `veya:boot node=${process.version} electron=${process.versions.electron ?? "none"}\n`,
@@ -113,10 +114,63 @@ async function bootstrap() {
     },
   });
 
+  const reference = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    show: false,
+    title: "Veya — reference",
+    webPreferences: {
+      preload: preloadPath,
+      backgroundThrottling: false,
+      partition: "veya-reference",
+      additionalArguments: ["--veya-window=reference"],
+    },
+  });
+
   const humanCdp = createCdpClient(createCdpTarget(human.webContents));
   const agentCdp = createCdpClient(createCdpTarget(agent.webContents));
-  const humanHost = createHost({ product: human, cdp: humanCdp });
-  const agentHost = createHost({ product: agent, cdp: agentCdp });
+  const referenceCdp = createCdpClient(createCdpTarget(reference.webContents));
+  const gate = createVisualGate();
+
+  const humanVisual = createVisualProbe({
+    product: human,
+    cdp: humanCdp,
+    reference,
+    referenceCdp,
+    gate,
+  });
+
+  const agentVisual = createVisualProbe({
+    product: agent,
+    cdp: agentCdp,
+    reference,
+    referenceCdp,
+    gate,
+  });
+
+  const humanHost = createHost({
+    product: human,
+    cdp: humanCdp,
+    visual: humanVisual,
+  });
+
+  const agentHost = createHost({
+    product: agent,
+    cdp: agentCdp,
+    visual: agentVisual,
+  });
+
+  const visible = [human, agent, consoleWindow];
+
+  const closeReference = () => {
+    if (visible.every((window) => window.isDestroyed())) {
+      reference.destroy();
+    }
+  };
+
+  for (const window of visible) {
+    window.on("closed", closeReference);
+  }
 
   const hub = createHub({
     logger: log,
@@ -138,6 +192,8 @@ async function bootstrap() {
   wireWindow(human, "human");
 
   wireWindow(agent, "agent");
+
+  wireWindow(reference, "reference");
 
   const loadProduct = async (
     window: BrowserWindow,
@@ -192,6 +248,8 @@ async function bootstrap() {
   attachCdp(humanCdp, "human");
 
   attachCdp(agentCdp, "agent");
+
+  attachCdp(referenceCdp, "reference");
 
   void loadProduct(human, "human", target);
 

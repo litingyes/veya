@@ -110,6 +110,20 @@ veya:ready {"hub":"http://127.0.0.1:7317","mcp":"http://127.0.0.1:7317/mcp"}
 }
 ```
 
+把变暗的 revenue 文本与 Demo 的参考版本比较。活页面使用偏离令牌的 `--color-muted: #9ca3af`；`/?reference=1` 使用设计值 `#6b7280`：
+
+```json
+{
+  "tool": "veya_visual",
+  "arguments": {
+    "reference": "http://127.0.0.1:5173/?reference=1",
+    "targets": [{ "target": "[data-veya-id=\"dashboard.revenue\"] .muted" }]
+  }
+}
+```
+
+报告会带 `RevenueChart.tsx` 源码位置和两张截图，点名 token 与 computed `color` 差异。隐藏的参考窗口不会出现在 `veya_sessions` 里。
+
 执行一次点击，并用产品行为验证结果：
 
 ```json

@@ -136,4 +136,26 @@ describe("runtime", () => {
     expect(diagnostics.failedRequests[0]?.status).toBe(500);
     expect(diagnostics.pendingRequests).toBe(0);
   });
+
+  it("stays inert in a reference window", () => {
+    const scope = window as Window & { veyaWindow?: { kind?: string } };
+
+    scope.veyaWindow = { kind: "reference" };
+
+    try {
+      const runtime = createRuntime({
+        sessionId: "ses_reference",
+        hubUrl: "ws://127.0.0.1:5199/v1/runtime",
+      });
+
+      active = runtime;
+
+      runtime.start();
+
+      expect(runtime.events()).toEqual([]);
+      expect(runtime.inspect().channel).toEqual({ runtime: true, cdp: false });
+    } finally {
+      delete scope.veyaWindow;
+    }
+  });
 });

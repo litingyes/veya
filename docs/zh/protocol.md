@@ -133,6 +133,7 @@ cursor 是不透明的、session 作用域的。它指向有界历史中的一�
 | `R006` | Interactive control without a name | medium   |
 | `R007` | Low text contrast                  | low      |
 | `R008` | Component without source mapping   | low      |
+| `R009` | Reference design mismatch          | medium   |
 
 ## 命令
 
@@ -141,6 +142,35 @@ cursor 是不透明的、session 作用域的。它指向有界历史中的一�
 `perform` 执行有序步骤列表。步骤要么是 `{ "kind": "click", "target" }`，要么是 `{ "kind": "expect", "expect": { "events", "state" } }`。列表以 click 开头，至少包含一个 expect，最多 12 步。expect 步骤等待最近一次点击 trace 中的事件类型，并等待当前点路径状态匹配。第一个未满足的期望会停止列表。
 
 命令结果报告 `ok`、action、最后一次点击产生的 `traceId`、验证时观察到的事件、其中的状态变化、逐步结果、证据产物，以及带稳定 `code` 和失败 `stepIndex` 的错误。只有全部期望成立，`perform` 才返回 `ok: true`；点击生效不等于产品行为正确。`timeoutMs` 是每个 expect 步骤的等待预算，不是整张列表的预算。
+
+## 视觉比较
+
+桌面应用保持一个隐藏的参考窗口。`POST /v1/sessions/:id/visual` 在该窗口中加载参考页面，并在同一 viewport 下与活页面比较。参考窗口有自己的内存 profile，从不注册 session：preload 把它标记为 `reference`，运行时在该窗口中保持惰性。
+
+请求形如：
+
+```json
+{
+  "reference": "http://127.0.0.1:5173/?reference=1",
+  "targets": [
+    {
+      "target": "[data-veya-id=\"dashboard.revenue\"] .muted",
+      "compareText": false
+    }
+  ],
+  "viewport": { "width": 1440, "height": 900 },
+  "timeoutMs": 10000,
+  "tolerancePx": 1
+}
+```
+
+`reference` 是 http(s) URL。`targets` 有 1–12 项；每项是语义 `data-veya-id` 或 CSS selector，可带 `properties`（要比较的 computed CSS 属性；默认是一组视觉属性）和 `compareText`（默认 false）。`viewport` 默认 1440×900；`timeoutMs` 是加载与稳定等待的总预算（默认 10000，最大 30000）；`tolerancePx` 是几何容差（默认 1，最大 8）。活窗口会像布局探测一样调整到该 viewport。每次比较都会重新加载参考页面。
+
+探测返回两个页面各自在文档根上计算出的 CSS 自定义属性（最多 200 个，超过时 `tokensTruncated`），以及每个 target 的 found、bounds、请求的 computed styles、可选文本、最近的 `data-veya-id` 和最近的 `data-veya-loc`。比较是数值化的：token 按名称；style 按精确的 computed 字符串；bounds 按 x/y/width/height 与 `tolerancePx`；文本仅在请求时比较。任一侧缺少 target 即为差异。活页面与参考页面的实际 viewport（宽、高、dpr）必须一致；否则报告带 `error.code: "viewport_mismatch"`，不做 target 比较。
+
+报告包含 `ok`、参考 URL、请求的 viewport、比较时间、每个 target 的 `status`（`match`、`difference`、`missing_live`、`missing_reference` 或 `missing_both`）、活页面侧的 `componentId` 与 `source`、`differences`（`kind` 为 `style`、`geometry`、`text` 或 `missing_target`，带 `property`、`expected`、`actual`）、token 变化（`changed`、`missing`、`extra`、`truncated`）、`mismatches` 计数（target 差异加 changed 和 missing token；extra token 仅供参考）、两个截图产物 id（`artifacts.live`、`artifacts.reference`），以及可选的稳定 `error.code`。只有没有错误且没有差异时 `ok` 才为 true。错误码有 `host_unavailable`、`reference_unavailable`、`reference_timeout`、`live_unavailable`、`probe_failed`、`capture_failed`、`viewport_mismatch` 和 `visual_failed`。
+
+报告不是事件，也不新增事件类型。它作为该 session 最近一次完成的视觉比较保存，并在 `GET /v1/sessions/:id` 的 `visual` 中返回；以错误结束的比较不会替换上一次完成。规则 `R009` 报告最近一次完成比较中的差异。
 
 ## 兼容性
 

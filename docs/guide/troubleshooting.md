@@ -136,6 +136,7 @@ A pass can mean the rule had no evidence to inspect.
 
 - R005 and R006 need `veya_signals` with a `viewport` while the Electron host is available.
 - R007 has no contrast samples from the bundled host in v0.1, so it passes by default.
+- R009 needs a completed `veya_visual`; without one it passes with a “no visual comparison” message.
 - R003 and R004 need a failed request. A fresh page that has not loaded data yet has nothing to report.
 - R008 only fires for components the app actually reported. A page with no reported components has nothing to check.
 
@@ -148,6 +149,18 @@ Screenshots, input dispatch, geometry and viewport probes use Chrome DevTools Pr
 Close DevTools and retry. The client reattaches on the next command. v0.1 does not emit a `cdp.detached` timeline event, so a failed probe is the signal to retry rather than an entry to search for.
 
 A standalone hub has no product windows and cannot capture screenshots or run viewport probes.
+
+## Visual comparison fails
+
+`veya_visual` returns an `error.code` on the report:
+
+- `host_unavailable` — the hub has no reference window to compare. The bundled desktop app provides one; a standalone hub does not.
+- `reference_unavailable` or `reference_timeout` — the reference URL could not load or settle within `timeoutMs`. Confirm the reference build is served and reachable from the app.
+- `viewport_mismatch` — the live and reference pages ended up at different inner sizes, usually a scrollbar difference. Pick a viewport where both fit.
+- A target with `missing_live`, `missing_reference` or `missing_both` — the selector or `data-veya-id` is not in that page. Use a target shared by both pages.
+- `live_unavailable`, `probe_failed` or `capture_failed` — the CDP side of one window failed; retry with DevTools closed.
+
+The tool resizes the live window to the viewport and leaves it there. The reference window is hidden and never becomes a session. An error report does not replace the last completed comparison; `R009` keeps reporting the last one. Pixel-level image diff and design-file import are not part of v0.1.
 
 ## The console shows an old session
 
@@ -182,6 +195,7 @@ Sessions are held in memory by the running hub; restarting the app clears them e
 - No shipped CLI; MCP is HTTP.
 - No `cdp.detached` event in the timeline.
 - No contrast samples for R007 from the bundled host.
+- No pixel-level visual diff or design-file import; `veya_visual` compares a reachable reference page numerically.
 - No Fast Refresh.
 - No LLM visual or UX judge.
 

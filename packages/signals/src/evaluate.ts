@@ -4,6 +4,7 @@ import { consoleErrors, uncaughtErrors } from "./rules/errors.ts";
 import { horizontalOverflow } from "./rules/layout.ts";
 import { failedRequests, stuckLoading } from "./rules/requests.ts";
 import { missingSources } from "./rules/traceability.ts";
+import { visualDifferences } from "./rules/visual.ts";
 import { type SignalInput } from "./types.ts";
 
 export function evaluateSignals(input: SignalInput) {
@@ -16,6 +17,7 @@ export function evaluateSignals(input: SignalInput) {
     ...unnamedControls(input),
     ...lowContrast(input),
     ...missingSources(input),
+    ...visualDifferences(input),
   ];
 
   return signals.toSorted(

@@ -5,23 +5,26 @@ description: Read the live session, timeline, components, agent context and sign
 
 # The console
 
-The Veya app opens three windows:
+The Veya app opens three visible windows:
 
 - **Human product** — the page under development, in the default profile. This is the page a person uses.
 - **Agent product** — the same page in a separate persistent profile (`persist:veya-agent`). Agent actions default here.
 - **Console** — a read-only view of one session.
 
+It also keeps one hidden reference window for `veya_visual`. The reference window has its own in-memory profile, never appears in the session picker and never registers a session.
+
 The console is for a human watching the loop. It is not a control surface: actions belong to the agent through MCP or to the HTTP command API. The Session picker at the top chooses which session the panels follow; it defaults to the human session and can switch to the agent session. The console uses the shadcn/ui Nova preset — neutral colors, Inter and Lucide — on a dark theme.
 
 ## Panels
 
-| Panel         | Shows                                                                                                                                               |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Session       | Mode, route, runtime and CDP channel status, viewport and event count for the selected session.                                                     |
-| Timeline      | The last 12 events, newest first, with event type and trace id.                                                                                     |
-| Components    | The root components reported by the runtime, with `name` or `type` and `source:line`. `no source` means the build did not annotate that component.  |
-| Agent context | The same `ContextDocument` `veya_context` returns: cursor, byte budget, omitted counts, failing signals, components, state, diagnostics and events. |
-| Signals       | The current failing signals from that brief, with severity, rule, summary and fix hint.                                                             |
+| Panel         | Shows                                                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Session       | Mode, route, runtime and CDP channel status, viewport and event count for the selected session.                                                                    |
+| Timeline      | The last 12 events, newest first, with event type and trace id.                                                                                                    |
+| Components    | The root components reported by the runtime, with `name` or `type` and `source:line`. `no source` means the build did not annotate that component.                 |
+| Agent context | The same `ContextDocument` `veya_context` returns: cursor, byte budget, omitted counts, failing signals, components, state, diagnostics and events.                |
+| Signals       | The current failing signals from that brief, with severity, rule, summary and fix hint.                                                                            |
+| Reference     | The last completed `veya_visual` comparison: match/difference/error, target statuses with source and expected → actual values, token changes and screenshot links. |
 
 The console polls the hub once per second. It follows the selected session, defaulting to the newest human session; the picker can switch to the agent session. It is normal for the console to lag the product by up to a second. Polling the brief does not consume or invalidate an agent's context cursor.
 
@@ -32,6 +35,7 @@ The console polls the hub once per second. It follows the selected session, defa
 3. **Components** tells you what the page says it is. The source location is the file and line the build annotated. If it says `no source`, start with [R008](/guide/signals) rather than guessing.
 4. **Agent context** is the same document `veya_context` returns, not a separate summary. It is the best place to confirm what the agent will read, how many bytes it used and what was left out.
 5. **Signals** comes from that brief. A panel that says no deterministic finding is a pass, not a guarantee that the product is good. Call `veya_signals` with a viewport for a fresh probe; it resizes the window that owns the selected session.
+6. **Reference** shows the last completed `veya_visual` comparison for that session. It is read-only: call `veya_visual` with a reference URL to refresh it. A comparison that fails to load does not replace the last completed report; the panel keeps showing the older comparison with its time.
 
 ## Sessions and reloads
 
@@ -47,7 +51,7 @@ When that happens, page evidence from the runtime keeps flowing, but CDP-backed 
 
 ## Where to act instead
 
-- Use [MCP tools](/guide/mcp) to inspect, trace, evaluate, screenshot, perform and navigate. Without a `sessionId`, they act on the newest agent session, so navigation does not touch the human window.
+- Use [MCP tools](/guide/mcp) to inspect, trace, evaluate, compare with a reference page, screenshot, perform and navigate. Without a `sessionId`, they act on the newest agent session, so navigation does not touch the human window.
 - Use the HTTP command endpoint when a client cannot speak MCP:
 
 ```bash

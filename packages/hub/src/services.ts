@@ -4,6 +4,8 @@ import {
   type ContextDocument,
   type EventEnvelope,
   type Signal,
+  type VisualReport,
+  type VisualRequest,
 } from "@veya/protocol";
 import { type ServerResponse } from "node:http";
 import { type SessionRecord } from "./session/session.ts";
@@ -41,6 +43,7 @@ export interface HubServices {
     probe?: { width: number; height: number },
   ): Promise<Signal[]>;
   command(id: string, command: Command): Promise<ActionResult>;
+  visual(id: string, request: VisualRequest): Promise<VisualReport>;
   artifact(id: string): string;
   stream(id: string, res: ServerResponse): void;
 }

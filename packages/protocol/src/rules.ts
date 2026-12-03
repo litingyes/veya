@@ -7,6 +7,7 @@ export const SIGNAL_RULE_IDS = [
   "R006",
   "R007",
   "R008",
+  "R009",
 ] as const;
 
 export const SIGNAL_RULES = {
@@ -54,6 +55,12 @@ export const SIGNAL_RULES = {
     severity: "low",
     fixHint:
       "Render the component through the Veya vite plugin so its source is known.",
+  },
+  R009: {
+    title: "Reference design mismatch",
+    severity: "medium",
+    fixHint:
+      "Match the reference design, or update the reference if the change is intended.",
   },
 } as const;
 

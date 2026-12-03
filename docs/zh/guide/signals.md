@@ -1,6 +1,6 @@
 ---
 title: 信号
-description: 确定性规则 R001–R008、它们的证据，以及每条规则需要什么。
+description: 确定性规则 R001–R009、它们的证据，以及每条规则需要什么。
 ---
 
 # 信号
@@ -12,7 +12,7 @@ description: 确定性规则 R001–R008、它们的证据，以及每条规则�
 | 字段       | 含义                                                                          |
 | ---------- | ----------------------------------------------------------------------------- |
 | `id`       | 该 finding 的稳定 id。                                                        |
-| `rule`     | `R001`–`R008`。                                                               |
+| `rule`     | `R001`–`R009`。                                                               |
 | `severity` | `critical`、`high`、`medium` 或 `low`。                                       |
 | `status`   | `pass` 或 `fail`。                                                            |
 | `title`    | 规则标题。                                                                    |
@@ -34,6 +34,7 @@ description: 确定性规则 R001–R008、它们的证据，以及每条规则�
 | R006 | Interactive control without a name | medium   | 无障碍探测发现没有可访问名称的交互控件。                                                         |
 | R007 | Low text contrast                  | low      | 对比度样本低于 4.5:1。                                                                           |
 | R008 | Component without source mapping   | low      | 上报的组件 `source: null`。                                                                      |
+| R009 | Reference design mismatch          | medium   | 已完成的 `veya_visual` 比较发现 token、style、几何、文本或缺失 target 差异。                     |
 
 ## 每条规则需要什么
 
@@ -44,6 +45,7 @@ description: 确定性规则 R001–R008、它们的证据，以及每条规则�
 | R005、R006 | viewport 探测：Electron host 可用时，`veya_signals` 带 `viewport`。                        |
 | R007       | 对比度样本。v0.1 的内置 Electron host 不采集它们，所以除非 host 提供样本，R007 会报 pass。 |
 | R008       | 组件树。不需要探测。                                                                       |
+| R009       | 一次完成的 `veya_visual` 比较。没有比较时，规则以“未采集视觉比较”pass。                    |
 
 没有 viewport 时 R005 的 pass 表示“没有采集布局探测”，不表示“布局正确”。关心响应式布局时请传 `viewport`。
 
@@ -91,6 +93,20 @@ host 会调整拥有该 session 的窗口尺寸（默认是 Agent 窗口），�
 | revenue 失败被 `console.error` 记录。            | R002 console error。                                          |
 
 `/api/stats` 的慢请求会作为 slow request 记录在 diagnostics 中，但 v0.1 里它不是信号。项目列表为空时没有引导，是产品缺口，不是确定性规则失败。
+
+视觉比较是单独的一步。Demo 在 `/?reference=1` 提供参考版本，使用设计值 `--color-muted`（`#6b7280`）；活页面使用 `#9ca3af`。
+
+```json
+{
+  "tool": "veya_visual",
+  "arguments": {
+    "reference": "http://127.0.0.1:5173/?reference=1",
+    "targets": [{ "target": "[data-veya-id=\"dashboard.revenue\"] .muted" }]
+  }
+}
+```
+
+报告会点名 token 和 computed `color` 差异、`RevenueChart.tsx` 源码位置和两张截图。之后的 `veya_signals` 或 `veya_context` 会包含失败的 `R009`。
 
 ## 读一条 finding
 
@@ -144,6 +160,8 @@ host 会调整拥有该 session 的窗口尺寸（默认是 Agent 窗口），�
 - 规则是确定性的，不评判美观或 UX 质量。
 - R005 和 R006 需要 Electron host 做新探测。
 - v0.1 的内置 host 不为 R007 提供对比度样本。
+- R009 报告最近一次完成的视觉比较。改动后重新运行 `veya_visual`；错误报告不会替换上一次完成的报告。
+- 视觉比较是数值化的：tokens、computed CSS、几何和可选文本。它不是像素 diff，也不导入设计文件。
 - pass 表示规则在它拥有的证据里没有发现问题，不证明缺陷不存在。
 
 ## 下一步

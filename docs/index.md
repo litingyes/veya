@@ -22,11 +22,15 @@ features:
     link: /guide/instrument-your-app
     linkText: Instrument an app
   - title: Deterministic signals
-    details: Rules R001–R008 turn evidence into findings with a trace, component, request or artefact attached. No model in the loop.
+    details: Rules R001–R009 turn evidence into findings with a trace, component, request or artefact attached. No model in the loop.
     link: /guide/signals
     linkText: Read the rules
+  - title: Reference comparison
+    details: Compare the live page with a reference build at the same viewport — design tokens, computed CSS, geometry and optional text, with source locations and screenshots. Numeric, not a pixel score.
+    link: /guide/mcp
+    linkText: Compare a page
   - title: Agent-native MCP
-    details: Ten tools over Streamable HTTP at 127.0.0.1:7317/mcp. Any MCP client can read a budgeted brief, inspect, trace, evaluate and act on the running app.
+    details: Eleven tools over Streamable HTTP at 127.0.0.1:7317/mcp. Any MCP client can read a budgeted brief, inspect, trace, evaluate, compare and act on the running app.
     link: /guide/mcp
     linkText: Connect an agent
 ---

@@ -1,6 +1,6 @@
 ---
 title: 面向 Agent 的 MCP
-description: 把 MCP 客户端连接到运行中的应用，并使用十个 Veya 工具。
+description: 把 MCP 客户端连接到运行中的应用，并使用十一个 Veya 工具。
 ---
 
 # 面向 Agent 的 MCP
@@ -37,18 +37,19 @@ http://127.0.0.1:7317/mcp
 
 ## 工具
 
-| 工具              | 参数                                                | 返回                                                                                                     |
-| ----------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `veya_sessions`   | 无                                                  | session 摘要：id、URL、route、mode、开始时间、事件数、通道和替换 id。                                    |
-| `veya_context`    | `sessionId?`、`since?`、`maxBytes?`                 | 有预算的 baseline 或 diff：失败信号、带源码的组件、状态、diagnostics、事件、`omitted` 和 `next`。        |
-| `veya_inspect`    | `sessionId?`、`depth?`                              | 完整语义 snapshot：协议版本、session、URL 与 route、viewport、组件树、业务状态、diagnostics 和通道状态。 |
-| `veya_state`      | `sessionId?`、`path?`                               | 整个状态 map，或一个点路径，例如 `dashboard.projectCount`。                                              |
-| `veya_events`     | `sessionId?`、`since?`、`type?`、`trace?`、`limit?` | 已记录事件，新的在后。默认 limit 200，最大 1000。                                                        |
-| `veya_trace`      | `sessionId?`、`traceId`                             | 共享该 trace id 的全部事件，按 sequence 排序。                                                           |
-| `veya_signals`    | `sessionId?`、`viewport?`                           | 评估后的 R001–R008 信号。传 viewport 会先做布局和无障碍探测。                                            |
-| `veya_screenshot` | `sessionId?`、`fullPage?`                           | 拥有该 session 的窗口 PNG 的 `{ artifactId, url }`。                                                     |
-| `veya_perform`    | `sessionId?`、`steps`、`timeoutMs?`                 | action result：`ok`、`action`、`traceId`、逐步结果、观察到的事件、状态变化，以及点名失败步骤的错误。     |
-| `veya_navigate`   | `sessionId?`、`url`                                 | action result。拥有该 session 的窗口加载 URL；默认是 Agent 窗口。                                        |
+| 工具              | 参数                                                                                        | 返回                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `veya_sessions`   | 无                                                                                          | session 摘要：id、URL、route、mode、开始时间、事件数、通道和替换 id。                                    |
+| `veya_context`    | `sessionId?`、`since?`、`maxBytes?`                                                         | 有预算的 baseline 或 diff：失败信号、带源码的组件、状态、diagnostics、事件、`omitted` 和 `next`。        |
+| `veya_inspect`    | `sessionId?`、`depth?`                                                                      | 完整语义 snapshot：协议版本、session、URL 与 route、viewport、组件树、业务状态、diagnostics 和通道状态。 |
+| `veya_state`      | `sessionId?`、`path?`                                                                       | 整个状态 map，或一个点路径，例如 `dashboard.projectCount`。                                              |
+| `veya_events`     | `sessionId?`、`since?`、`type?`、`trace?`、`limit?`                                         | 已记录事件，新的在后。默认 limit 200，最大 1000。                                                        |
+| `veya_trace`      | `sessionId?`、`traceId`                                                                     | 共享该 trace id 的全部事件，按 sequence 排序。                                                           |
+| `veya_signals`    | `sessionId?`、`viewport?`                                                                   | 评估后的 R001–R009 信号。传 viewport 会先做布局和无障碍探测。                                            |
+| `veya_visual`     | `sessionId?`、`reference`、`targets`、`viewport?`、`waitFor?`、`timeoutMs?`、`tolerancePx?` | 参考比较：token 与 computed style 差异、几何、可选文本、源码位置和截图产物。                             |
+| `veya_screenshot` | `sessionId?`、`fullPage?`                                                                   | 拥有该 session 的窗口 PNG 的 `{ artifactId, url }`。                                                     |
+| `veya_perform`    | `sessionId?`、`steps`、`timeoutMs?`                                                         | action result：`ok`、`action`、`traceId`、逐步结果、观察到的事件、状态变化，以及点名失败步骤的错误。     |
+| `veya_navigate`   | `sessionId?`、`url`                                                                         | action result。拥有该 session 的窗口加载 URL；默认是 Agent 窗口。                                        |
 
 ### `veya_context`
 
@@ -119,6 +120,26 @@ snapshot 是页面对自己的描述，不是 DOM dump。`source: null` 是事�
 ```
 
 每条规则需要什么，见[信号](/zh/guide/signals)。
+
+### `veya_visual`
+
+`veya_visual` 在同一 viewport 下把活页面与参考页面比较。参考页面在隐藏窗口中使用独立的内存 profile 加载；它不是一个 session。
+
+```json
+{
+  "tool": "veya_visual",
+  "arguments": {
+    "reference": "http://127.0.0.1:5173/?reference=1",
+    "targets": [{ "target": "[data-veya-id=\"dashboard.revenue\"] .muted" }]
+  }
+}
+```
+
+每个 target 是语义 `data-veya-id` 或 CSS selector。`properties` 缩小要比较的 computed style 范围；`compareText` 增加归一化文本比较。工具返回 token 变化、每个 target 的差异（参考值 `expected`、活页面值 `actual` 和活页面源码位置）、两个截图产物 URL，以及 `mismatches`。比较是数值化的，不是像素评分。完成的比较发现差异时，`R009` 会报告它。
+
+工具会把活窗口调整到 `viewport`（默认 1440×900）并保持在那里。`waitFor` 在两个页面等待一个 selector。`timeoutMs`（默认 10000，最大 30000）是加载与稳定等待的总预算；`tolerancePx`（默认 1）是几何容差。参考页面无法加载时返回 `ok: false` 和 `error.code`；错误报告不会替换上一次完成的报告。产物从 `/v1/artifacts/<id>` 提供。
+
+传人类 `sessionId` 就比较人类窗口；参考窗口始终隐藏。
 
 ### `veya_screenshot`
 

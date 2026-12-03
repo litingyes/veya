@@ -1,4 +1,4 @@
-import { type ComponentNode } from "@veya/protocol";
+import { type ComponentNode, visualRequestSchema } from "@veya/protocol";
 import { readState, type HubServices } from "@veya/hub";
 import { type SessionTarget, type VeyaOperations } from "./ops.ts";
 
@@ -120,6 +120,22 @@ export function createHubOperations(options: {
         kind: "navigate",
         value: input.url,
       }),
+    visual: async (input) =>
+      services.visual(
+        requiredSession(services, input.sessionId),
+        visualRequestSchema.parse({
+          reference: input.reference,
+          targets: input.targets,
+          ...(input.viewport ? { viewport: input.viewport } : {}),
+          ...(input.waitFor ? { waitFor: input.waitFor } : {}),
+          ...(input.timeoutMs !== undefined
+            ? { timeoutMs: input.timeoutMs }
+            : {}),
+          ...(input.tolerancePx !== undefined
+            ? { tolerancePx: input.tolerancePx }
+            : {}),
+        }),
+      ),
   };
 
   return operations;

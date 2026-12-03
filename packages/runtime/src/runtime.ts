@@ -18,6 +18,13 @@ function windowMode(scope: Window) {
   return kind === "agent" || kind === "managed" ? kind : "human";
 }
 
+function isReferenceWindow(scope: Window) {
+  return (
+    (scope as Window & { veyaWindow?: { kind?: unknown } }).veyaWindow?.kind ===
+    "reference"
+  );
+}
+
 function ownerOf(event: Event) {
   const element =
     event.target instanceof Element
@@ -192,6 +199,10 @@ export function createRuntime(options: RuntimeOptions = {}) {
     }
 
     started = true;
+
+    if (isReferenceWindow(scope)) {
+      return;
+    }
 
     if (options.hubUrl) {
       transport = createTransport({

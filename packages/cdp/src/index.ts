@@ -5,3 +5,5 @@ export * from "./decode.ts";
 export * from "./contrast.ts";
 
 export * from "./accessibility.ts";
+
+export * from "./visual.ts";

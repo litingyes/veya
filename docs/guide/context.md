@@ -47,6 +47,8 @@ Without a `sessionId`, `veya_context` reads the newest agent session; pass the h
 | `budget`             | yes      | yes     | `maxBytes`, `usedBytes` and `truncated`.                                                                      |
 | `page`               | yes      | yes     | Snapshot time, URL, route, title, mode, viewport, channel status and the last probe viewport when one exists. |
 | `signals`            | yes      | yes     | Current failing signals with evidence.                                                                        |
+| `capabilities`       | yes      | yes     | `evidence` (`black-box`/`white-box`) and which evidence sections exist.                                       |
+| `outline`            | yes      | no      | The capped page outline that exists without the runtime.                                                      |
 | `components`         | yes      | no      | Flat, pre-order component outlines with `parentId` and `source`.                                              |
 | `state`              | yes      | no      | Business state, packed by top-level state id.                                                                 |
 | `diagnostics`        | yes      | no      | Counters, failed and slow requests, errors and performance.                                                   |
@@ -279,7 +281,7 @@ The response is `{ "context": ContextDocument | null }`. A session answers `null
 - Component sibling reordering is not reported.
 - Only the last 32 snapshots are addressable; older cursors fall back to a baseline.
 - The brief has no screenshots, bounds, props or full event payloads.
-- A page without the runtime has no snapshot and no brief.
+- A page without the runtime has a black-box brief: `capabilities.evidence` is `black-box`, `outline` carries the page structure, and `components` and `state` are empty. The snapshot still exists.
 - A pass in the brief's signals means the rule found nothing in the evidence it had; it is not a guarantee.
 
 ## Next

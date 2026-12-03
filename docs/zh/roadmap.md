@@ -22,6 +22,9 @@
 - [x] 有预算的上下文：默认 8 KiB、UTF-8 字节、显式 `omitted` 与 `next`。
 - [x] 带独立 profile 的 Agent 窗口，与人类窗口分开。
 - [x] `perform` 表达为有序 click/expect 步骤列表，并返回逐步结果。
+- [x] 会话属于窗口：任意页面都是黑盒 session，runtime 在原地把它升级。
+- [x] 基于 hub HTTP API 的 CLI、发现文件、`veya_survey` 与 `veya_capabilities`。
+- [x] macOS 应用包、首次启动安装 CLI、GitHub Release workflow。
 
 ## M2 —— 判断
 

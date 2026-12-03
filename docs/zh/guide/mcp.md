@@ -1,6 +1,6 @@
 ---
 title: 面向 Agent 的 MCP
-description: 把 MCP 客户端连接到运行中的应用，并使用十一个 Veya 工具。
+description: 把 MCP 客户端连接到运行中的应用，并使用十三个 Veya 工具。
 ---
 
 # 面向 Agent 的 MCP
@@ -33,27 +33,35 @@ http://127.0.0.1:7317/mcp
 
 每个读取 session 的工具都接受可选的 `sessionId`。不传时，工具使用最新的 Agent session；如果没有 Agent session，再用最新的 session。人类窗口也是一个 session，传它的 id 就能读取或操作它。
 
-需要明确选择 session 时，先调用 `veya_sessions`。每个 session 都会报告 `mode`：`human` 是默认窗口，`agent` 是拥有独立 profile 的窗口。
+需要明确选择 session 时，先调用 `veya_sessions`。每个 session 都会报告 `mode`：`human` 是默认窗口，`agent` 是拥有独立 profile 的窗口；还会报告 `origin`（`host` 或 `runtime`）和 `evidence`（`black-box` 或 `white-box`）。
 
 ## 工具
 
-| 工具              | 参数                                                                                        | 返回                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `veya_sessions`   | 无                                                                                          | session 摘要：id、URL、route、mode、开始时间、事件数、通道和替换 id。                                    |
-| `veya_context`    | `sessionId?`、`since?`、`maxBytes?`                                                         | 有预算的 baseline 或 diff：失败信号、带源码的组件、状态、diagnostics、事件、`omitted` 和 `next`。        |
-| `veya_inspect`    | `sessionId?`、`depth?`                                                                      | 完整语义 snapshot：协议版本、session、URL 与 route、viewport、组件树、业务状态、diagnostics 和通道状态。 |
-| `veya_state`      | `sessionId?`、`path?`                                                                       | 整个状态 map，或一个点路径，例如 `dashboard.projectCount`。                                              |
-| `veya_events`     | `sessionId?`、`since?`、`type?`、`trace?`、`limit?`                                         | 已记录事件，新的在后。默认 limit 200，最大 1000。                                                        |
-| `veya_trace`      | `sessionId?`、`traceId`                                                                     | 共享该 trace id 的全部事件，按 sequence 排序。                                                           |
-| `veya_signals`    | `sessionId?`、`viewport?`                                                                   | 评估后的 R001–R009 信号。传 viewport 会先做布局和无障碍探测。                                            |
-| `veya_visual`     | `sessionId?`、`reference`、`targets`、`viewport?`、`waitFor?`、`timeoutMs?`、`tolerancePx?` | 参考比较：token 与 computed style 差异、几何、可选文本、源码位置和截图产物。                             |
-| `veya_screenshot` | `sessionId?`、`fullPage?`                                                                   | 拥有该 session 的窗口 PNG 的 `{ artifactId, url }`。                                                     |
-| `veya_perform`    | `sessionId?`、`steps`、`timeoutMs?`                                                         | action result：`ok`、`action`、`traceId`、逐步结果、观察到的事件、状态变化，以及点名失败步骤的错误。     |
-| `veya_navigate`   | `sessionId?`、`url`                                                                         | action result。拥有该 session 的窗口加载 URL；默认是 Agent 窗口。                                        |
+| 工具                | 参数                                                                                        | 返回                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `veya_sessions`     | 无                                                                                          | session 摘要：id、URL、route、标题、mode、origin、evidence、开始时间、事件数、通道和替换 id。                     |
+| `veya_capabilities` | 无                                                                                          | 这个构建能做什么：协议、session 数、通道、信号规则的要求、限制和 MCP 工具。                                       |
+| `veya_survey`       | `sessionId?`                                                                                | 页面能力图：landmarks、controls、links、headings、forms 及其 selector。                                           |
+| `veya_context`      | `sessionId?`、`since?`、`maxBytes?`                                                         | 有预算的 baseline 或 diff：capabilities、失败信号、页面轮廓或组件、状态、diagnostics、事件、`omitted` 和 `next`。 |
+| `veya_inspect`      | `sessionId?`、`depth?`                                                                      | 完整语义 snapshot：协议版本、session、URL 与 route、viewport、组件树、业务状态、diagnostics 和通道状态。          |
+| `veya_state`        | `sessionId?`、`path?`                                                                       | 整个状态 map，或一个点路径，例如 `dashboard.projectCount`。                                                       |
+| `veya_events`       | `sessionId?`、`since?`、`type?`、`trace?`、`limit?`                                         | 已记录事件，新的在后。默认 limit 200，最大 1000。                                                                 |
+| `veya_trace`        | `sessionId?`、`traceId`                                                                     | 共享该 trace id 的全部事件，按 sequence 排序。                                                                    |
+| `veya_signals`      | `sessionId?`、`viewport?`                                                                   | 评估后的 R001–R009 信号。传 viewport 会先做布局和无障碍探测。                                                     |
+| `veya_visual`       | `sessionId?`、`reference`、`targets`、`viewport?`、`waitFor?`、`timeoutMs?`、`tolerancePx?` | 参考比较：token 与 computed style 差异、几何、可选文本、源码位置和截图产物。                                      |
+| `veya_screenshot`   | `sessionId?`、`fullPage?`                                                                   | 拥有该 session 的窗口 PNG 的 `{ artifactId, url }`。                                                              |
+| `veya_perform`      | `sessionId?`、`steps`、`timeoutMs?`                                                         | action result：`ok`、`action`、`traceId`、逐步结果、观察到的事件、状态变化，以及点名失败步骤的错误。              |
+| `veya_navigate`     | `sessionId?`、`url`                                                                         | action result。拥有该 session 的窗口加载 URL；默认是 Agent 窗口。                                                 |
+
+### `veya_capabilities` 与 `veya_survey`
+
+`veya_capabilities` 不需要 session。它返回协议版本、当前 session 数、通道、每条信号规则及其要求（`page` 或 `runtime`）、限制和工具清单。Agent 需要知道这个构建能做什么时，先调一次；CLI 里对应 `veya capabilities`。
+
+`veya_survey` 给出当前页面的能力图：landmarks、controls、links、headings 和 forms，每项带 selector。黑盒页面也能用；`capabilities.evidence` 和 `notes` 会说明组件、业务状态和源码不可用。面对陌生页面，它比 `veya_context` 更适合做第一次读取。
 
 ### `veya_context`
 
-`veya_context` 是默认读取方式。不带 `since` 时返回 baseline；带上一次响应里的 `cursor` 时只返回变化。文档包含当前失败信号、扁平的带源码组件轮廓、业务状态、diagnostics、最近事件摘要、`omitted` 计数和 `next` 提示。
+`veya_context` 是默认读取方式。不带 `since` 时返回 baseline；带上一次响应里的 `cursor` 时只返回变化。文档包含当前失败信号、扁平的带源码组件轮廓、业务状态、diagnostics、最近事件摘要、`omitted` 计数和 `next` 提示。`capabilities` 说明存在哪些证据；没有运行时的页面返回 `evidence: "black-box"` 和 `outline`，没有 `components` 和 `state`。
 
 ```json
 {
@@ -119,7 +127,7 @@ snapshot 是页面对自己的描述，不是 DOM dump。`source: null` 是事�
 }
 ```
 
-每条规则需要什么，见[信号](/zh/guide/signals)。
+每条规则需要什么，见[信号](/zh/guide/signals)。没有运行时时，R004 和 R008 以“不适用”pass。
 
 ### `veya_visual`
 
@@ -156,7 +164,7 @@ snapshot 是页面对自己的描述，不是 DOM dump。`source: null` 是事�
 
 ### `veya_perform`
 
-`veya_perform` 按顺序执行步骤列表，并在每次点击后验证产品行为。点击生效不等于行为正确。
+`veya_perform` 按顺序执行步骤列表，并在每次点击后验证产品行为。点击生效不等于行为正确。状态断言需要运行时；在黑盒页面上，工具返回 `unsupported_without_runtime`，而不是等待一个无法上报的状态。
 
 - `{ "kind": "click", "target": "project.create" }` 点击语义 id 或 CSS 选择器。
 - `{ "kind": "expect", "expect": { "events": [...], "state": { ... } } }` 等待最近一次点击的 trace 中出现这些事件类型，并等待当前点路径状态匹配。
@@ -323,7 +331,7 @@ Command 和协议里的形状一致：`navigate`、`click`、`resize`、`screens
 
 ## 限制
 
-- 这个 checkout 里 MCP 只有 HTTP。`@veya/mcp` 为嵌入者导出 `serveMcpStdio`，但 v0.1 没有 shipped CLI 包装。
+- 这个 checkout 里 MCP 只有 HTTP。`@veya/mcp` 为嵌入者导出 `serveMcpStdio`；CLI 直接走 hub HTTP，不需要 stdio 包装。
 - 端点在本机且无鉴权。不要暴露它。
 - 截图和 viewport 探测需要 Electron host。独立 hub 仍然可以提供 session、事件、snapshot 和信号。
 - 默认 session 是最新的 Agent session，否则是最新的 session；要操作人类窗口时传 `sessionId`。

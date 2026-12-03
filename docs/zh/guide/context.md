@@ -47,6 +47,8 @@ baseline 的 `baseline` 是 `true`，带 `components`、`state`、`diagnostics` 
 | `budget`             | 有       | 有      | `maxBytes`、`usedBytes` 和 `truncated`。                                                    |
 | `page`               | 有       | 有      | snapshot 时间、URL、route、标题、mode、viewport、通道状态，以及最后一次 probe 的 viewport。 |
 | `signals`            | 有       | 有      | 当前失败信号及其证据。                                                                      |
+| `capabilities`       | 有       | 有      | `evidence`（`black-box`/`white-box`）以及哪些证据 section 存在。                            |
+| `outline`            | 有       | 无      | 没有运行时时仍然存在的、限量的页面轮廓。                                                    |
 | `components`         | 有       | 无      | 扁平、前序的组件轮廓，带 `parentId` 和 `source`。                                           |
 | `state`              | 有       | 无      | 业务状态，以顶层 state id 为粒度打包。                                                      |
 | `diagnostics`        | 有       | 无      | 计数器、失败与慢请求、错误和性能数据。                                                      |
@@ -279,7 +281,7 @@ curl -s 'http://127.0.0.1:7317/v1/sessions/<sessionId>/context?since=ctx_7'
 - 同级组件重排不会报告。
 - 只有最近 32 个快照可寻址；更旧的 cursor 会退回 baseline。
 - 简报没有截图、bounds、props 或完整事件 payload。
-- 没有运行时的页面没有 snapshot，也没有简报。
+- 没有运行时的页面得到黑盒简报：`capabilities.evidence` 是 `black-box`，`outline` 承载页面结构，`components` 和 `state` 为空。snapshot 仍然存在。
 - 简报里的 signal pass 只表示规则在手头证据里没发现东西，不是保证。
 
 ## 下一步

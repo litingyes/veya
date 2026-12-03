@@ -22,7 +22,7 @@ Positioning:
 
 1. **Desktop app** — the environment: human and agent product windows, a hidden reference window, console, hub, MCP endpoint.
 2. **Runtime SDK** — `@veya/runtime`, `@veya/react`, `@veya/vite-plugin`, development only.
-3. **Agent interface** — `@veya/mcp` over Streamable HTTP, and the same tools over stdio.
+3. **Agent interface** — `@veya/mcp` over Streamable HTTP, and `@veya/cli` over the same hub HTTP API for terminals and scripts.
 4. **Agent context** — `@veya/context`, the budgeted brief and incremental diff an agent reads by default.
 5. **Quality** — `@veya/signals`, deterministic rules with evidence.
 6. **Reference comparison** — `veya_visual`, numeric differences in tokens, computed CSS and geometry against a reference page, with screenshots.
@@ -30,6 +30,8 @@ Positioning:
 ## Goals
 
 - An agent can explain one user action from click to final state, with source locations.
+- An agent gets a page outline and CDP evidence for a page with no SDK, and the same session becomes white-box when the runtime is present.
+- An agent discovers the running app from a local file and drives it from a terminal without a client library.
 - An agent gets a small, source-linked brief by default and only what changed on the next read.
 - A defect is reported with proof: trace, component, request, source file, artefact.
 - A performed action is verified by product behaviour, not by the fact that a click landed.
@@ -45,7 +47,7 @@ Positioning:
 - LLM visual or UX judges. Deterministic signals first; judgement later and separately.
 - Pixel-level visual diff and design-file import. The reference comparison is numeric and needs a reachable reference page.
 - A scenario DSL, fault injection, state-space exploration.
-- Packaging, signing and distribution of the desktop app.
+- Windows and Linux packaging, notarization and auto-update. macOS gets an ad-hoc, unsigned GitHub Release.
 - Publishing any package to npm.
 
 ## Principles

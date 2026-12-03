@@ -29,6 +29,7 @@ export type NextHint = Baseline["next"][number];
 
 export interface Selection {
   signals: Set<number>;
+  outline: Set<number>;
   components: Set<string>;
   added: Set<string>;
   changed: Set<string>;

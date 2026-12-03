@@ -7,6 +7,8 @@ description: 运行 demo，启动 Veya 环境，并连接一个 MCP 客户端。
 
 本指南把仓库里的 demo 应用放进 Veya 运行，并通过 MCP 读取它。demo 是看到完整闭环最快的方式；它故意植入了缺陷，正是信号规则要发现的东西。
 
+要使用下载的构建，请先看[安装应用](/zh/guide/install)。本页其余部分从源码运行。
+
 ## 环境要求
 
 - Node.js 26 或更新版本（`.nvmrc` 是 `26`）。
@@ -80,6 +82,8 @@ veya:ready {"hub":"http://127.0.0.1:7317","mcp":"http://127.0.0.1:7317/mcp"}
   "arguments": {}
 }
 ```
+
+要检查没有插件的页面，把 `VEYA_TARGET` 指向任意 URL。该 session 是黑盒：`veya_context` 返回 `capabilities.evidence: "black-box"`、页面轮廓、网络和 console 诊断，但没有组件、状态和源码。
 
 读取带预算的简报：
 

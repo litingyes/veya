@@ -1,12 +1,14 @@
 {
   "name": "@veya/desktop",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
+  "description": "A local agent development environment.",
+  "author": "Veya contributors",
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "env -u ELECTRON_RUN_AS_NODE vp dev",
-    "build": "vp build"
+    "build": "vp build && vp pack ../../packages/cli/src/bin.ts --out-dir resources/cli --format esm --platform node --no-fail-on-warn"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -30,5 +32,6 @@
     "tailwindcss": "^4.3.5",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
     "vite-plugin-electron": "^1.2.0"
-  }
+  },
+  "productName": "Veya"
 }

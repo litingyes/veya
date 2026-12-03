@@ -7,6 +7,7 @@ export function createHost(options: {
   product: BrowserWindow;
   cdp: CdpClient;
   visual?: HubHost["visual"];
+  trace?: () => string;
 }) {
   const { product, cdp } = options;
 
@@ -19,7 +20,13 @@ export function createHost(options: {
 
       await nextFrame(product);
     },
-    click: async (selector: string) => cdp.clickSelector(selector),
+    click: async (selector: string) => {
+      const traceId = options.trace?.() ?? "";
+
+      const clicked = await cdp.clickSelector(selector);
+
+      return clicked ? traceId : null;
+    },
     screenshot: async () => {
       const bytes = await cdp.screenshot({ fullPage: true });
 

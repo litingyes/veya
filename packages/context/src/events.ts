@@ -87,6 +87,10 @@ function summaryOf(event: EventEnvelope) {
       return `${text(payload.from)} → ${text(payload.to)}`;
     }
 
+    case "navigation.failed": {
+      return `failed to load ${text(payload.url)} (${text(payload.code)})`;
+    }
+
     case "human.feedback": {
       return `${text(payload.target)}: ${text(payload.note)}`;
     }

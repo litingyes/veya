@@ -12,7 +12,7 @@ import {
 } from "./session.ts";
 
 export interface RuntimeHandlers {
-  onHello: (record: SessionRecord) => void;
+  onHello: (record: SessionRecord) => SessionRecord;
   onEvent: (record: SessionRecord, event: EventEnvelope) => void;
   onSnapshot: (record: SessionRecord, snapshot: Snapshot) => void;
   onClose: (record: SessionRecord) => void;
@@ -53,12 +53,12 @@ export function createRuntimeChannel(
     const op = message?.op;
 
     if (op === "hello") {
-      record = createSession({
-        session: sessionSchema.parse(message?.session),
-        socket,
-      });
-
-      handlers.onHello(record);
+      record = handlers.onHello(
+        createSession({
+          session: sessionSchema.parse(message?.session),
+          socket,
+        }),
+      );
 
       return;
     }

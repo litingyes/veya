@@ -42,6 +42,17 @@ const snapshot: Snapshot = {
       source: { file: "src/features/revenue/RevenueChart.tsx", line: 35 },
     },
   ],
+  outline: [
+    {
+      ref: "outline_1",
+      tag: "button",
+      role: "button",
+      name: "Create project",
+      selector: "#create",
+      bounds: { x: 8, y: 8, width: 80, height: 24 },
+      state: { visible: true },
+    },
+  ],
   state: { dashboard: { projectCount: 0 } },
   diagnostics: {
     errors: [],
@@ -200,10 +211,11 @@ async function call(name: string, args: Record<string, unknown> = {}) {
 }
 
 describe("veya mcp tools", () => {
-  it("lists the eleven tools an agent gets", async () => {
+  it("lists the thirteen tools an agent gets", async () => {
     const tools = await client.listTools();
 
     expect(tools.tools.map((tool) => tool.name).toSorted()).toEqual([
+      "veya_capabilities",
       "veya_context",
       "veya_events",
       "veya_inspect",
@@ -213,6 +225,7 @@ describe("veya mcp tools", () => {
       "veya_sessions",
       "veya_signals",
       "veya_state",
+      "veya_survey",
       "veya_trace",
       "veya_visual",
     ]);
@@ -227,6 +240,20 @@ describe("veya mcp tools", () => {
 
     expect(visual?.inputSchema.required).toEqual(["reference", "targets"]);
     expect(visual?.inputSchema.properties).toHaveProperty("tolerancePx");
+  });
+
+  it("describes itself and maps the page", async () => {
+    const capabilities = await call("veya_capabilities");
+
+    expect(capabilities.protocol).toBe("0.1");
+    expect(capabilities.tools).toHaveLength(13);
+    expect(capabilities.channels.runtime).toBe("optional");
+
+    const survey = await call("veya_survey");
+
+    expect(survey.counts.elements).toBe(1);
+    expect(survey.controls[0]?.selector).toBe("#create");
+    expect(survey.capabilities.evidence).toBe("white-box");
   });
 
   it("returns the semantic snapshot with source locations", async () => {

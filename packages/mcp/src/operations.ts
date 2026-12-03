@@ -1,5 +1,6 @@
 import { type ComponentNode, visualRequestSchema } from "@veya/protocol";
 import { readState, type HubServices } from "@veya/hub";
+import { TOOL_MANIFEST } from "./manifest.ts";
 import { type SessionTarget, type VeyaOperations } from "./ops.ts";
 
 function activeSession(services: HubServices, wanted?: string) {
@@ -56,6 +57,14 @@ export function createHubOperations(options: {
 
   const operations: VeyaOperations = {
     sessions: async () => services.sessions(),
+    capabilities: async () => ({
+      ...services.capabilities(),
+      hubUrl: baseUrl,
+      mcpUrl: `${baseUrl}/mcp`,
+      tools: TOOL_MANIFEST,
+    }),
+    survey: async (input) =>
+      services.survey(requiredSession(services, input.sessionId)),
     inspect: async (input) => {
       const id = requiredSession(services, input.sessionId);
       const record = services.record(id);

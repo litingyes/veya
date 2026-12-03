@@ -7,6 +7,8 @@ description: Run the demo, start the Veya environment and connect an MCP client.
 
 This guide runs the repository's demo app inside Veya and reads it through MCP. The demo is the fastest way to see the whole loop; it contains planted defects that the signal rules are designed to find.
 
+To use a downloaded build instead, start with [Install the app](/guide/install). The rest of this page runs from source.
+
 ## Requirements
 
 - Node.js 26 or newer (`.nvmrc` is `26`).
@@ -82,6 +84,8 @@ Ask for sessions:
 ```
 
 Each session reports its `mode`. Without a `sessionId`, the tools use the newest agent session; pass the human session id to read or act on the human window.
+
+To inspect a page without the plugin, point `VEYA_TARGET` at any URL. The session is black-box: `veya_context` returns `capabilities.evidence: "black-box"`, the page outline, network and console diagnostics, but no components, state or source.
 
 Read the budgeted brief:
 

@@ -31,6 +31,17 @@ export function App() {
   const [events, setEvents] = useState<EventEnvelope[]>([]);
   const [context, setContext] = useState<ContextDocument | null>(null);
   const [visual, setVisual] = useState<VisualReport | null>(null);
+  const [target, setTarget] = useState("");
+  const [targetError, setTargetError] = useState("");
+
+  const [cli, setCli] = useState<{
+    path: string;
+    onPath: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    void window.veyaShell?.cli().then(setCli);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -96,7 +107,7 @@ export function App() {
 
   const options = sessions.map((entry) => ({
     value: entry.id,
-    label: `${entry.mode} · ${entry.route}`,
+    label: `${entry.mode} · ${entry.evidence} · ${entry.route}`,
   }));
 
   const value = options.some((option) => option.value === selectedId)
@@ -112,6 +123,48 @@ export function App() {
             <p className="text-sm text-muted-foreground">
               The environment where an agent can see what its product does.
             </p>
+            <form
+              className="mt-3 flex flex-wrap items-center gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+
+                const shell = window.veyaShell;
+
+                if (!shell || !target.trim()) {
+                  return;
+                }
+
+                void (async () => {
+                  const result = await shell.openTarget(target.trim());
+
+                  setTargetError(
+                    result.ok ? "" : (result.error ?? "Could not open the URL"),
+                  );
+                })();
+              }}
+            >
+              <input
+                aria-label="Target URL"
+                className="h-9 w-full max-w-md rounded-md border border-input bg-background px-3 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onChange={(event) => setTarget(event.target.value)}
+                placeholder="http://127.0.0.1:5173"
+                value={target}
+              />
+              <button
+                className="h-9 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                type="submit"
+              >
+                Open
+              </button>
+            </form>
+            {targetError ? (
+              <p className="text-xs text-destructive">{targetError}</p>
+            ) : null}
+            {cli ? (
+              <p className="font-mono text-[11px] text-muted-foreground">
+                CLI {cli.onPath ? `${cli.path} on PATH` : cli.path}
+              </p>
+            ) : null}
           </div>
           {sessions.length > 0 ? (
             <div className="grid w-full max-w-80 gap-1.5 sm:w-auto">

@@ -5,6 +5,7 @@ import {
   type JsonValue,
 } from "@veya/protocol";
 import { summarizeEvent } from "./events.ts";
+import { capabilitiesOf } from "./capabilities.ts";
 import { byteLength } from "./budget.ts";
 import { createAdder, trimDocument } from "./packing.ts";
 import { pageOf } from "./page.ts";
@@ -21,6 +22,7 @@ import {
   emptySelection,
   failingSignals,
   isInteractive,
+  isOutlinePriority,
   isProblem,
 } from "./selection.ts";
 import {
@@ -70,6 +72,11 @@ export function compileBaseline(
   let nextLimit = maxNext;
 
   const signals = failingSignals(input.signals);
+
+  const outline = input.snapshot.channel.runtime
+    ? []
+    : (input.snapshot.outline ?? []);
+
   const components = projectComponents(input.snapshot.components);
   const entries = stateEntries(input.snapshot.state);
   const recent = input.events.slice(-recentEvents).map(summarizeEvent);
@@ -79,6 +86,7 @@ export function compileBaseline(
 
   const build = () => {
     const omitted: Omitted = {
+      outline: outline.length - selection.outline.size,
       components: components.length - selection.components.size,
       state: entries.length - selection.state.size,
       events: input.events.length - selection.events.size,
@@ -99,7 +107,13 @@ export function compileBaseline(
         truncated: truncated(omitted),
       },
       page,
+      capabilities: capabilitiesOf(input.snapshot),
       signals: signals.filter((_, index) => selection.signals.has(index)),
+      ...(outline.length > 0
+        ? {
+            outline: outline.filter((_, index) => selection.outline.has(index)),
+          }
+        : {}),
       components: components.filter((component) =>
         selection.components.has(component.id),
       ),
@@ -128,6 +142,17 @@ export function compileBaseline(
       () => selection.signals.delete(index),
     );
   });
+
+  for (const [index, node] of outline.entries()) {
+    if (!isOutlinePriority(node.role)) {
+      continue;
+    }
+
+    tryAdd(
+      () => selection.outline.add(index),
+      () => selection.outline.delete(index),
+    );
+  }
 
   const addComponent = (component: ContextComponent) => {
     if (selection.components.has(component.id)) {
@@ -219,6 +244,17 @@ export function compileBaseline(
 
   for (const component of rest) {
     addComponent(component);
+  }
+
+  for (const [index, node] of outline.entries()) {
+    if (isOutlinePriority(node.role)) {
+      continue;
+    }
+
+    tryAdd(
+      () => selection.outline.add(index),
+      () => selection.outline.delete(index),
+    );
   }
 
   return trimDocument(build, maxBytes, added, () => {

@@ -27,12 +27,12 @@ Veya 在同一个环境里回答这三个问题，因为应用同时托管了浏
 
 ## 各个部分在哪里
 
-| 表面       | 包或应用                                            | 作用                                                                        |
-| ---------- | --------------------------------------------------- | --------------------------------------------------------------------------- |
-| 桌面应用   | `apps/desktop`                                      | 托管人类与 Agent 产品窗口、控制台、hub、MCP 端点和 CDP 连接。               |
-| 运行时 SDK | `@veya/runtime`、`@veya/react`、`@veya/vite-plugin` | 页面内的开发期传感器：组件、状态、交互、网络、错误和源码位置。              |
-| Agent 接口 | `@veya/mcp`                                         | 在 `http://127.0.0.1:7317/mcp` 上通过 Streamable HTTP 提供十一个 MCP 工具。 |
-| 质量       | `@veya/signals`                                     | 带证据的确定性规则 R001–R009。                                              |
+| 表面       | 包或应用                                            | 作用                                                                                               |
+| ---------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 桌面应用   | `apps/desktop`                                      | 托管人类与 Agent 产品窗口、控制台、hub、MCP 端点和 CDP 连接。                                      |
+| 运行时 SDK | `@veya/runtime`、`@veya/react`、`@veya/vite-plugin` | 页面内的开发期传感器：组件、状态、交互、网络、错误和源码位置。                                     |
+| Agent 接口 | `@veya/mcp`                                         | 在 `http://127.0.0.1:7317/mcp` 上通过 Streamable HTTP 提供十三个 MCP 工具，并有同一 hub 上的 CLI。 |
+| 质量       | `@veya/signals`                                     | 带证据的确定性规则 R001–R009。                                                                     |
 
 产品窗口是应用自己拥有的真实 Chromium 窗口。人类窗口使用默认 profile，Agent 窗口使用独立的持久 profile。CDP 报告每个页面“是什么”，运行时 SDK 报告它“意味着什么”。hub 把两个通道合并进每个窗口各自的一个 session。
 
@@ -67,11 +67,11 @@ Veya 在同一个环境里回答这三个问题，因为应用同时托管了浏
 ## v0.1 已经具备
 
 - 打开人类产品窗口和 Agent 产品窗口，各自使用独立的持久 profile。
-- 把每个接入好的 Vite + React 页面注册为带 `human` 或 `agent` mode 的 session。
+- 把每个产品窗口注册为带 `human` 或 `agent` mode 的 session；没有运行时的页面是黑盒 session，runtime 出现后在原地升级。
 - 报告带源码位置的组件、业务状态、交互、网络、错误和诊断。
 - 采集 CDP 证据：截图、几何、无障碍名称和 viewport 探测。
 - 存储事件与产物，并评估 R001–R009。
-- 通过 HTTP 暴露十一个 MCP 工具。
+- 通过 HTTP 暴露十三个 MCP 工具，并提供同一 hub 上的 CLI。
 - 在同一 viewport 下把活页面与参考页面比较：tokens、computed CSS、几何和可选文本，带源码位置和截图。
 - 把有序的 click/expect 步骤列表作为一个 action result 验证。
 - 编译带预算的上下文简报，支持增量 diff。
@@ -80,12 +80,12 @@ Veya 在同一个环境里回答这三个问题，因为应用同时托管了浏
 ## v0.1 还没有
 
 - 不是 Chromium fork，也不会接管你日常使用的浏览器 profile。
-- v0.1 只有安装了插件的 Vite + React 应用会创建 session。没有运行时的页面可以在任一产品窗口加载，但没有组件树、状态、事件或源码映射可供检查。
+- 应用打开的每个页面都会创建一个 session。装了插件的 Vite + React 应用会把该 session 升级到白盒通道；没有插件的页面保持黑盒：页面轮廓、网络、console、截图和输入可用，但没有组件树、业务状态和源码映射。
 - 没有 LLM 视觉或 UX 评审。信号是确定性的；判断是之后的独立层。
 - 没有像素级视觉 diff，也不导入设计文件。参考比较是数值化的，需要可达的参考页面。
 - 没有 scenario DSL、故障注入或状态空间探索。
-- 没有打包、签名的桌面应用，也没有发布到 npm 的包。
-- 这个 checkout 里没有 shipped CLI。入口是应用，Agent 接口是 MCP。
+- macOS 构建是 ad-hoc 签名、未公证；没有 Windows/Linux 构建、自动更新或发布到 npm 的包。
+- 应用首次启动时安装 `veya`；这个 checkout 里的源码入口（`pnpm exec vpx packages/cli/src/bin.ts`）仍然可用。
 - 没有 Fast Refresh：Vite+ 内联了 Vite，`@vitejs/plugin-react` 无法解析它，Veya 插件保持自包含。保存文件会整页刷新。
 
 ::: info 设计记录与已交付行为

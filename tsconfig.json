@@ -25,6 +25,7 @@
       "@veya/vite-plugin": ["./packages/vite-plugin/src/index.ts"],
       "@veya/cdp": ["./packages/cdp/src/index.ts"],
       "@veya/hub": ["./packages/hub/src/index.ts"],
+      "@veya/hub/*": ["./packages/hub/src/*.ts"],
       "@veya/signals": ["./packages/signals/src/index.ts"],
       "@veya/mcp": ["./packages/mcp/src/index.ts"],
       "@veya/cli": ["./packages/cli/src/index.ts"]

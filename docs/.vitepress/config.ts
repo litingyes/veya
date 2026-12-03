@@ -13,9 +13,11 @@ const englishSidebar = [
     text: "User guide",
     items: [
       { text: "Getting started", link: "/guide/getting-started" },
+      { text: "Install the app", link: "/guide/install" },
       { text: "Instrument your app", link: "/guide/instrument-your-app" },
       { text: "The console", link: "/guide/console" },
       { text: "MCP for agents", link: "/guide/mcp" },
+      { text: "The CLI", link: "/guide/cli" },
       { text: "Context brief", link: "/guide/context" },
       { text: "Signals", link: "/guide/signals" },
       { text: "Troubleshooting", link: "/guide/troubleshooting" },
@@ -44,9 +46,11 @@ const chineseSidebar = [
     text: "用户指南",
     items: [
       { text: "快速开始", link: "/zh/guide/getting-started" },
+      { text: "安装应用", link: "/zh/guide/install" },
       { text: "接入你的应用", link: "/zh/guide/instrument-your-app" },
       { text: "控制台", link: "/zh/guide/console" },
       { text: "面向 Agent 的 MCP", link: "/zh/guide/mcp" },
+      { text: "CLI", link: "/zh/guide/cli" },
       { text: "上下文简报", link: "/zh/guide/context" },
       { text: "信号", link: "/zh/guide/signals" },
       { text: "故障排查", link: "/zh/guide/troubleshooting" },

@@ -24,27 +24,28 @@ description: 确定性规则 R001–R009、它们的证据，以及每条规则�
 
 ## 规则
 
-| 规则 | 标题                               | 严重级别 | 什么会触发失败                                                                                   |
-| ---- | ---------------------------------- | -------- | ------------------------------------------------------------------------------------------------ |
-| R001 | Uncaught error                     | critical | 出现 `error.uncaught` 事件。证据包含 trace、组件，以及已知时的源码位置。                         |
-| R002 | Console error                      | medium   | 出现 `error.console` 事件。证据指向 trace。                                                      |
-| R003 | Failed request                     | high     | 请求状态失败或传输错误，记录在 diagnostics 中。证据带 request id。                               |
-| R004 | Stuck loading                      | high     | 存在失败请求，且组件仍处于 `loading` 或 `dataStatus: "loading"`。证据带组件、源码和 request id。 |
-| R005 | Horizontal overflow                | medium   | 在探测的 viewport 下页面横向滚动。hub 检测到溢出时会保存截图。                                   |
-| R006 | Interactive control without a name | medium   | 无障碍探测发现没有可访问名称的交互控件。                                                         |
-| R007 | Low text contrast                  | low      | 对比度样本低于 4.5:1。                                                                           |
-| R008 | Component without source mapping   | low      | 上报的组件 `source: null`。                                                                      |
-| R009 | Reference design mismatch          | medium   | 已完成的 `veya_visual` 比较发现 token、style、几何、文本或缺失 target 差异。                     |
+| 规则 | 标题                               | 严重级别 | 什么会触发失败                                                                                            |
+| ---- | ---------------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
+| R001 | Uncaught error                     | critical | 出现 `error.uncaught` 事件。证据包含 trace、组件，以及已知时的源码位置。                                  |
+| R002 | Console error                      | medium   | 出现 `error.console` 事件。证据指向 trace。                                                               |
+| R003 | Failed request                     | high     | 请求状态失败或传输错误，记录在 diagnostics 中。证据带 request id。                                        |
+| R004 | Stuck loading                      | high     | 需要运行时：存在失败请求，且组件仍处于 `loading` 或 `dataStatus: "loading"`。没有运行时时以“不适用”pass。 |
+| R005 | Horizontal overflow                | medium   | 在探测的 viewport 下页面横向滚动。hub 检测到溢出时会保存截图。                                            |
+| R006 | Interactive control without a name | medium   | 无障碍探测发现没有可访问名称的交互控件。                                                                  |
+| R007 | Low text contrast                  | low      | 对比度样本低于 4.5:1。                                                                                    |
+| R008 | Component without source mapping   | low      | 需要运行时：上报的组件 `source: null`。没有运行时时以“不适用”pass。                                       |
+| R009 | Reference design mismatch          | medium   | 已完成的 `veya_visual` 比较发现 token、style、几何、文本或缺失 target 差异。                              |
 
 ## 每条规则需要什么
 
 | 规则       | 来源                                                                                       |
 | ---------- | ------------------------------------------------------------------------------------------ |
 | R001、R002 | 运行时事件。不需要探测。                                                                   |
-| R003、R004 | snapshot diagnostics 和组件状态。不需要探测。                                              |
+| R003       | snapshot diagnostics。不需要探测。                                                         |
+| R004       | snapshot diagnostics 和组件状态；没有运行时时不适用。                                      |
 | R005、R006 | viewport 探测：Electron host 可用时，`veya_signals` 带 `viewport`。                        |
 | R007       | 对比度样本。v0.1 的内置 Electron host 不采集它们，所以除非 host 提供样本，R007 会报 pass。 |
-| R008       | 组件树。不需要探测。                                                                       |
+| R008       | 组件树；没有运行时时不适用。                                                               |
 | R009       | 一次完成的 `veya_visual` 比较。没有比较时，规则以“未采集视觉比较”pass。                    |
 
 没有 viewport 时 R005 的 pass 表示“没有采集布局探测”，不表示“布局正确”。关心响应式布局时请传 `viewport`。

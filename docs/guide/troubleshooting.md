@@ -64,7 +64,7 @@ Check:
 1. The human and agent product windows are open and loaded. The defaults are `VEYA_TARGET` and `VEYA_AGENT_TARGET` (`http://127.0.0.1:5173` unless changed).
 2. `pnpm dev:demo` is running if you are using the demo.
 3. The page is instrumented with `@veya/vite-plugin`, and the plugin is active in serve mode.
-4. The page is Vite + React. A page without the runtime does not create a session in v0.1.
+4. The page is Vite + React with `@veya/vite-plugin` active if you expect components, state and source. A page without the runtime still creates a black-box session.
 5. The runtime can reach `ws://127.0.0.1:7317/v1/runtime`. A custom hub port requires updating `hubUrl`.
 
 `pnpm dev` retries both product URLs every second, so it is fine to start it before the demo. `veya_sessions` should show one `mode: human` and one `mode: agent` session.
@@ -76,7 +76,7 @@ If `veya_sessions` has no `mode: agent` session, or the agent window stays blank
 - `VEYA_AGENT_TARGET` must point at an instrumented page; it defaults to `VEYA_TARGET`.
 - The agent window uses the `persist:veya-agent` partition under `.cache/electron-user-data/Partitions`. Clear that directory if a stale profile is stuck.
 - The Veya preload must expose the window kind. A custom Electron shell without `apps/desktop/electron/preload.ts` reports every window as `human`, so the two sessions replace each other.
-- Both windows need the runtime; a page without the plugin creates no session in either window.
+- Both windows get a session; a page without the plugin is black-box in both, with no components or state.
 
 Without a `sessionId`, MCP tools target the newest agent session. If a tool acts on the wrong page, pass the session id from `veya_sessions`.
 
@@ -88,7 +88,7 @@ Common causes:
 
 - The page has just loaded; retry after the runtime hello and the first snapshot.
 - The runtime sent a malformed snapshot; check the browser console and the hub logs.
-- The runtime is not running. Without the plugin there is no session at all.
+- The runtime is not running. Without the plugin the session is black-box: it has an outline but no components or state.
 
 ## The context brief is a baseline or truncated
 
@@ -138,7 +138,7 @@ A pass can mean the rule had no evidence to inspect.
 - R007 has no contrast samples from the bundled host in v0.1, so it passes by default.
 - R009 needs a completed `veya_visual`; without one it passes with a “no visual comparison” message.
 - R003 and R004 need a failed request. A fresh page that has not loaded data yet has nothing to report.
-- R008 only fires for components the app actually reported. A page with no reported components has nothing to check.
+- R008 only fires for components the app actually reported; without the runtime it reports not applicable.
 
 Run the rules with a viewport and interact with the product first.
 
@@ -164,13 +164,13 @@ The tool resizes the live window to the viewport and leaves it there. The refere
 
 ## The console shows an old session
 
-Every page load creates a session. When a newer session arrives for the same URL and mode, the hub marks the old one `replacedBy` the new one. Human and agent sessions coexist; the console follows the selected session, defaulting to the human one.
+The desktop host keeps one session per window across reloads and navigation. A standalone runtime session is replaced when a newer session arrives for the same URL and mode; the hub marks the old one `replacedBy`. Human and agent sessions coexist; the console follows the selected session, defaulting to the human one.
 
 If you need the old evidence, query it by session id before reloading. The JSONL store under `.veya/` keeps what was written, but the in-memory registry starts empty when the app restarts.
 
 ## No Fast Refresh
 
-Vite+ inlines Vite, so `@vitejs/plugin-react` cannot resolve against it and the Veya plugin stays self-contained. Saving a file reloads the page instead of hot-updating it. A reload creates a new session; this is expected.
+Vite+ inlines Vite, so `@vitejs/plugin-react` cannot resolve against it and the Veya plugin stays self-contained. Saving a file reloads the page instead of hot-updating it. The desktop session survives the reload; this is expected.
 
 ## Reset local state
 
@@ -189,10 +189,18 @@ Sessions are held in memory by the running hub; restarting the app clears them e
 - `pnpm docs:preview` serves the production build on the preview port.
 - Missing Chinese pages fail `pnpm check` through the i18n parity test.
 
+## The installed app
+
+- **macOS refuses to open the app.** It is ad-hoc signed, not notarized. Right-click the app and choose **Open**, or run `xattr -dr com.apple.quarantine /Applications/Veya.app`.
+- **`veya` is not found.** Open a new terminal after the first launch. The console header shows the installed path; `VEYA_CLI_DIR` chooses the directory and `VEYA_SKIP_CLI_INSTALL=1` skips the install. If the directory was not on `PATH`, the installer appended a `# >>> veya cli >>>` block to `~/.zshrc`.
+- **The release has no dmg.** The workflow always produces a zip; the dmg is optional and depends on `hdiutil` on the runner.
+- **The console has no page.** Type a URL into the Target field and press Open. A downloaded build starts on `about:blank`.
+- **Data is in the wrong place.** A packaged app writes under `~/Library/Application Support/Veya/data`; `VEYA_DATA_DIR` overrides it for tests.
+
 ## Known v0.1 gaps
 
-- No packaged desktop app and no published npm packages.
-- No shipped CLI; MCP is HTTP.
+- macOS only: the app is ad-hoc signed, not notarized; there is no Windows/Linux build, auto-update or published npm package.
+- The CLI is installed by the app on first launch; there is no standalone CLI package yet. MCP is HTTP.
 - No `cdp.detached` event in the timeline.
 - No contrast samples for R007 from the bundled host.
 - No pixel-level visual diff or design-file import; `veya_visual` compares a reachable reference page numerically.

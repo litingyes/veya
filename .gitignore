@@ -10,3 +10,5 @@ docs/.vitepress/dist/
 .vite-hooks/_
 *.log
 .DS_Store
+apps/desktop/resources/
+release/

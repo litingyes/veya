@@ -22,6 +22,9 @@
 - [x] Budgeted context: 8 KiB default in UTF-8 bytes, explicit `omitted` and `next`.
 - [x] Agent window with its own profile, separate from the human window.
 - [x] `perform` as an ordered click-and-expect step list with per-step outcomes.
+- [x] Page-owned sessions: any page is a black-box session, and the runtime upgrades it in place.
+- [x] CLI over the hub HTTP API, discovery file, `veya_survey` and `veya_capabilities`.
+- [x] macOS app bundle, first-launch CLI install, GitHub Release workflow.
 
 ## M2 — Judgement
 

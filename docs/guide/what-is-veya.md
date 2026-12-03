@@ -31,7 +31,7 @@ Veya answers all three in one environment because the app hosts the browser, the
 | --------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Desktop app     | `apps/desktop`                                      | Hosts the human and agent product windows, console, hub, MCP endpoint and CDP connections.                       |
 | Runtime SDK     | `@veya/runtime`, `@veya/react`, `@veya/vite-plugin` | Development-only sensors inside the page: components, state, interactions, network, errors and source locations. |
-| Agent interface | `@veya/mcp`                                         | Eleven MCP tools over Streamable HTTP at `http://127.0.0.1:7317/mcp`.                                            |
+| Agent interface | `@veya/mcp`                                         | Thirteen MCP tools over Streamable HTTP at `http://127.0.0.1:7317/mcp`, plus a CLI over the same hub.            |
 | Quality         | `@veya/signals`                                     | Deterministic rules R001–R009 with evidence.                                                                     |
 
 The product windows are real Chromium windows owned by the app. The human window uses the default profile; the agent window uses its own persistent profile. CDP reports what each page is; the runtime SDK reports what it means. The hub joins both channels into one session per window.
@@ -67,11 +67,11 @@ A trace is every event sharing a `traceId`, ordered by sequence. It is the causa
 ## What v0.1 does
 
 - Opens a human product window and an agent product window with separate persistent profiles.
-- Registers each instrumented Vite + React page as a session tagged `human` or `agent`.
+- Registers each product window as a session tagged `human` or `agent`; a page without the runtime is a black-box session, and the runtime upgrades it in place.
 - Reports components with source locations, business state, interactions, network, errors and diagnostics.
 - Captures CDP evidence: screenshots, geometry, accessibility names and viewport probes.
 - Stores events and artefacts, and evaluates R001–R009.
-- Exposes eleven MCP tools over HTTP.
+- Exposes thirteen MCP tools over HTTP and a CLI over the same hub.
 - Compares the live page with a reference page at the same viewport: tokens, computed CSS, geometry and optional text, with source locations and screenshots.
 - Verifies an ordered click-and-expect step list as one action result.
 - Compiles a budgeted context brief with incremental diffs.
@@ -80,12 +80,12 @@ A trace is every event sharing a `traceId`, ordered by sequence. It is the causa
 ## What v0.1 does not do
 
 - It is not a Chromium fork and does not drive your everyday browser profile.
-- Only Vite + React apps with the plugin create a session in v0.1. A page without the runtime can load in either product window, but it has no component tree, state, events or source mapping to inspect.
+- Any page the app opens creates a session. A Vite + React app with the plugin upgrades that session to the white-box channel; a page without it stays black-box: page outline, network, console, screenshot and input, but no component tree, business state or source mapping.
 - There is no LLM visual or UX judge. Signals are deterministic; judgement is a later, separate layer.
 - There is no pixel-level visual diff and no design-file import. The reference comparison is numeric and needs a reachable reference page.
 - There is no scenario DSL, fault injection or state-space exploration yet.
-- There is no packaged, signed desktop build and no published npm package.
-- There is no shipped CLI in this checkout. The app is the entry point; MCP is the agent interface.
+- The macOS build is ad-hoc signed and not notarized; there is no Windows/Linux build, auto-update or published npm package.
+- The app installs `veya` on first launch; the source entrypoint (`pnpm exec vpx packages/cli/src/bin.ts`) still works in this checkout.
 - There is no Fast Refresh: Vite+ inlines Vite, so `@vitejs/plugin-react` cannot resolve against it and the Veya plugin stays self-contained. Saving a file reloads the page.
 
 ::: info Design records and shipped behaviour

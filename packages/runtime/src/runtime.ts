@@ -18,6 +18,13 @@ function windowMode(scope: Window) {
   return kind === "agent" || kind === "managed" ? kind : "human";
 }
 
+function hostSessionId(scope: Window) {
+  const value = (scope as Window & { veyaWindow?: { sessionId?: unknown } })
+    .veyaWindow?.sessionId;
+
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
 function isReferenceWindow(scope: Window) {
   return (
     (scope as Window & { veyaWindow?: { kind?: unknown } }).veyaWindow?.kind ===
@@ -45,7 +52,9 @@ function kindOf(event: Event) {
 export function createRuntime(options: RuntimeOptions = {}) {
   const scope = options.window ?? window;
   const now = options.now ?? (() => Date.now());
-  const sessionId = options.sessionId ?? createSessionId();
+
+  const sessionId =
+    options.sessionId ?? hostSessionId(scope) ?? createSessionId();
 
   const tracer = createTracer({
     nextId: createIds("trc"),

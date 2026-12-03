@@ -14,6 +14,10 @@ export function buildNext(omitted: Omitted, sessionId: string, limit: number) {
     }
   };
 
+  if (omitted.outline > 0) {
+    add("veya_inspect", "The page outline this brief left out");
+  }
+
   if (omitted.components > 0) {
     add("veya_inspect", "Full component tree with bounds and props");
   }

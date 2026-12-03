@@ -2,24 +2,61 @@ import {
   type ActionResult,
   type Command,
   type ContextDocument,
+  type Diagnostics,
   type EventEnvelope,
+  type EventType,
+  type JsonObject,
+  type OutlineNode,
+  type Session,
   type Signal,
+  type Viewport,
   type VisualReport,
   type VisualRequest,
 } from "@veya/protocol";
 import { type ServerResponse } from "node:http";
+import { type CapabilityManifest } from "@veya/protocol/capabilities";
+import { type SurveyDocument } from "@veya/protocol/survey";
 import { type SessionRecord } from "./session/session.ts";
 
 export interface SessionSummary {
   id: string;
   url: string;
   route: string;
+  title?: string;
   mode: string;
+  origin: "host" | "runtime";
+  evidence: "black-box" | "white-box";
   startedAt: number;
   events: number;
   runtime: boolean;
   cdp: boolean;
   replacedBy: string | null;
+}
+
+export interface PageAttachInput {
+  id: string;
+  mode: Session["mode"];
+  url: string;
+  route?: string;
+  title?: string;
+  viewport?: Viewport;
+}
+
+export interface PageUpdate {
+  url?: string;
+  route?: string;
+  title?: string;
+  viewport?: Viewport;
+  outline?: OutlineNode[];
+  diagnostics?: Diagnostics;
+  reason?: string;
+}
+
+export interface PageEventInput {
+  type: EventType;
+  payload: JsonObject;
+  traceId?: string;
+  t?: number;
 }
 
 export interface EventQuery {
@@ -32,6 +69,11 @@ export interface EventQuery {
 export interface HubServices {
   health(): { ok: true; protocolVersion: string; sessions: number };
   sessions(): SessionSummary[];
+  capabilities(): CapabilityManifest;
+  survey(id: string): SurveyDocument | null;
+  attachPage(input: PageAttachInput): void;
+  updatePage(id: string, patch: PageUpdate): void;
+  pageEvent(id: string, input: PageEventInput): void;
   record(id: string): SessionRecord | null;
   events(id: string, query: EventQuery): EventEnvelope[];
   context(

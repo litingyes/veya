@@ -31,6 +31,19 @@ export function failedRequests(input: SignalInput) {
 }
 
 export function stuckLoading(input: SignalInput) {
+  if (!input.snapshot.channel.runtime) {
+    return [
+      makeSignal(
+        "R004",
+        "pass",
+        0,
+        "Not applicable: the page has no Veya runtime.",
+        {},
+        input.snapshot.capturedAt,
+      ),
+    ];
+  }
+
   const failures = input.snapshot.diagnostics.failedRequests;
 
   if (failures.length === 0) {

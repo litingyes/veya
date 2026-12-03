@@ -24,7 +24,7 @@ export type VisualProbeResult =
 export interface HubHost {
   navigate(url: string): Promise<void>;
   resize(width: number, height: number): Promise<void>;
-  click(selector: string): Promise<boolean>;
+  click(selector: string): Promise<string | null>;
   screenshot(options?: { fullPage?: boolean }): Promise<Uint8Array>;
   probe(viewport: { width: number; height: number }): Promise<LayoutProbe>;
   visual?(request: VisualRequest): Promise<VisualProbeResult>;
@@ -38,6 +38,7 @@ export interface HubOptions {
   hostFor?: (session: Session) => HubHost | undefined;
   fallback?: FallbackHandler;
   allowedOrigins?: string[];
+  version?: string;
   logger?: (message: string) => void;
   now?: () => number;
 }

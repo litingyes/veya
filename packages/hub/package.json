@@ -7,7 +7,9 @@
   },
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./survey": "./src/survey.ts",
+    "./capabilities": "./src/capabilities.ts"
   },
   "dependencies": {
     "@veya/context": "workspace:*",

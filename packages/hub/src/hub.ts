@@ -16,32 +16,17 @@ import { filterEvents, scopedEvents } from "./events/query.ts";
 import { createServers } from "./http/server.ts";
 import { openStream } from "./http/stream.ts";
 import { createHistory } from "./context/history.ts";
-import { createRuntimeChannel } from "./session/channel.ts";
+import { type RuntimeChannel } from "./session/channel.ts";
 import { createRegistry } from "./session/registry.ts";
-import {
-  degradedSnapshot,
-  type RuntimeLink,
-  type SessionRecord,
-} from "./session/session.ts";
-import { type HubServices, type SessionSummary } from "./services.ts";
+import { summary } from "./session/summary.ts";
+import { createPageService } from "./session/page.ts";
+import { createRuntimeAttach } from "./session/attach.ts";
+import { degradedSnapshot, type SessionRecord } from "./session/session.ts";
+import { type HubServices } from "./services.ts";
+import { buildCapabilities } from "./capabilities.ts";
+import { buildSurvey } from "./survey.ts";
 import { createVisualService } from "./visual/service.ts";
 import path from "node:path";
-
-function summary(record: SessionRecord) {
-  const value: SessionSummary = {
-    id: record.session.id,
-    url: record.session.url,
-    route: record.session.route,
-    mode: record.session.mode,
-    startedAt: record.session.startedAt,
-    events: record.events.length,
-    runtime: record.session.channel.status.runtime,
-    cdp: record.session.channel.status.cdp,
-    replacedBy: record.replacedBy,
-  };
-
-  return value;
-}
 
 export function createHub(options: HubOptions = {}) {
   const now = options.now ?? (() => Date.now());
@@ -55,7 +40,7 @@ export function createHub(options: HubOptions = {}) {
   });
 
   const listeners = new Set<() => void>();
-  const channels = new Map<string, ReturnType<typeof createRuntimeChannel>>();
+  const channels = new Map<string, RuntimeChannel>();
   const histories = new Map<string, ReturnType<typeof createHistory>>();
   let eventSeq = 0;
   let artifactSeq = 0;
@@ -163,6 +148,35 @@ export function createHub(options: HubOptions = {}) {
     notify,
   });
 
+  const ensureHistory = (id: string) => {
+    const known = histories.get(id);
+
+    if (known) {
+      return known;
+    }
+
+    const history = createHistory({
+      sessionId: id,
+      ...(options.contextHistory !== undefined
+        ? { limit: options.contextHistory }
+        : {}),
+    });
+
+    histories.set(id, history);
+
+    return history;
+  };
+
+  const pages = createPageService({
+    registry,
+    history: ensureHistory,
+    store,
+    now,
+    notify,
+    event: hubEvent,
+    ...(options.logger ? { logger: options.logger } : {}),
+  });
+
   const services: HubServices = {
     health: () => ({
       ok: true,
@@ -170,6 +184,27 @@ export function createHub(options: HubOptions = {}) {
       sessions: registry.list().length,
     }),
     sessions: () => registry.list().map((record) => summary(record)),
+    capabilities: () =>
+      buildCapabilities({
+        version: options.version ?? "0.0.0",
+        sessions: registry.list().length,
+      }),
+    survey: (id) => {
+      const record = registry.get(id);
+
+      if (!record?.snapshot) {
+        return null;
+      }
+
+      return buildSurvey({
+        sessionId: id,
+        snapshot: record.snapshot,
+        ...(record.session.title ? { title: record.session.title } : {}),
+      });
+    },
+    attachPage: (input) => pages.attachPage(input),
+    updatePage: (id, patch) => pages.updatePage(id, patch),
+    pageEvent: (id, input) => pages.pageEvent(id, input),
     record: (id) => registry.get(id),
     events: (id, query) => filterEvents(registry.get(id)?.events ?? [], query),
     context: (id, request) => {
@@ -259,6 +294,28 @@ export function createHub(options: HubOptions = {}) {
 
       const host = hostOf(record.session);
 
+      if (
+        command.kind === "perform" &&
+        !record.session.channel.status.runtime &&
+        command.steps?.some(
+          (step) =>
+            step.kind === "expect" &&
+            Object.keys(step.expect.state ?? {}).length > 0,
+        )
+      ) {
+        return {
+          ok: false,
+          action: command,
+          observed: [],
+          stateChanges: [],
+          error: {
+            code: "unsupported_without_runtime",
+            message:
+              "State expectations need the Veya runtime; this page has black-box evidence only.",
+          },
+        };
+      }
+
       const result: ActionResult = await executeCommand({
         command,
         mark: () => record.events.length,
@@ -271,13 +328,36 @@ export function createHub(options: HubOptions = {}) {
             return fromRuntime;
           }
 
-          const selector = target.startsWith("[")
-            ? target
-            : `[data-veya-id="${target}"]`;
+          const selectorLike =
+            target.startsWith("[") ||
+            target.startsWith("#") ||
+            target.startsWith(".") ||
+            target.startsWith("*") ||
+            /[\s>+~:=]/u.test(target);
 
-          const clicked = host ? await host.click(selector) : false;
+          const selectors = selectorLike
+            ? [target]
+            : [`[data-veya-id="${target.replace(/"/gu, '\\"')}"]`, target];
 
-          return clicked ? "" : null;
+          if (!host) {
+            return null;
+          }
+
+          const clickFirst = (index: number): Promise<string | null> => {
+            const selector = selectors[index];
+
+            if (!selector) {
+              return Promise.resolve(null);
+            }
+
+            return host
+              .click(selector)
+              .then((traceId) =>
+                traceId !== null ? traceId : clickFirst(index + 1),
+              );
+          };
+
+          return clickFirst(0);
         },
         capture: async () => {
           if (!host) {
@@ -334,81 +414,15 @@ export function createHub(options: HubOptions = {}) {
     },
   };
 
-  const attachRuntime = (socket: RuntimeLink) => {
-    const channel = createRuntimeChannel(socket, {
-      onHello: (record) => {
-        const previous = registry.forUrl(
-          record.session.url,
-          record.session.mode,
-        );
-
-        registry.add(record);
-
-        channels.set(record.session.id, channel);
-
-        histories.set(
-          record.session.id,
-          createHistory({
-            sessionId: record.session.id,
-            ...(options.contextHistory !== undefined
-              ? { limit: options.contextHistory }
-              : {}),
-          }),
-        );
-
-        for (const old of previous) {
-          old.replacedBy = record.session.id;
-
-          const event = hubEvent(record, "session.replaced", {
-            previousSessionId: old.session.id,
-          });
-
-          record.events.push(event);
-
-          void store.append(record.session.id, event);
-        }
-
-        record.socket?.send({
-          op: "welcome",
-          sessionId: record.session.id,
-        });
-
-        options.logger?.(`runtime attached: ${record.session.id}`);
-
-        notify();
-      },
-      onEvent: (record, event) => {
-        void store.append(record.session.id, event);
-
-        notify();
-      },
-      onSnapshot: (record, snapshot) => {
-        const history =
-          histories.get(record.session.id) ??
-          createHistory({
-            sessionId: record.session.id,
-            ...(options.contextHistory !== undefined
-              ? { limit: options.contextHistory }
-              : {}),
-          });
-
-        histories.set(record.session.id, history);
-
-        history.add(snapshot, record.events.at(-1)?.seq ?? -1);
-
-        void store.saveSnapshot(record.session.id, snapshot);
-
-        notify();
-      },
-      onClose: (record) => {
-        options.logger?.(`runtime detached: ${record.session.id}`);
-
-        notify();
-      },
-    });
-
-    return channel.handle;
-  };
+  const attachRuntime = createRuntimeAttach({
+    registry,
+    channels,
+    history: ensureHistory,
+    store,
+    notify,
+    event: hubEvent,
+    ...(options.logger ? { logger: options.logger } : {}),
+  });
 
   return { services, attachRuntime };
 }

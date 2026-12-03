@@ -19,7 +19,7 @@ Veya 的白盒通道来自三个包：
 - 应用由 Vite dev server 提供。插件使用 `apply: "serve"`。
 - 应用和运行中的 Veya 在同一台机器上，hub 可通过 `ws://127.0.0.1:7317/v1/runtime` 访问。
 
-v0.1 只有 Vite + React 应用能获得白盒通道。没有运行时的页面不会创建 session；任一产品窗口可以加载它，但没有证据可供检查。
+每个页面都有黑盒 session。插件增加的是白盒通道：组件边界、业务状态、源码位置和 trace。没有运行时的页面仍然有页面轮廓和 CDP 证据，工具照常可用；`veya_context` 会在 `capabilities` 里说明缺了哪些 section。
 
 ## 1. 加入 Vite 插件
 

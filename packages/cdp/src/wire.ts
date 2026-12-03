@@ -60,7 +60,9 @@ export function createCdpClient(target: CdpTarget) {
     return asRecord(result?.result)?.value ?? null;
   };
 
-  const enable = async () => {
+  let accessibility = false;
+
+  const enableBase = async () => {
     await target.send("Network.enable");
 
     await target.send("Runtime.enable");
@@ -68,8 +70,24 @@ export function createCdpClient(target: CdpTarget) {
     await target.send("Log.enable");
 
     await target.send("Page.enable");
+  };
+
+  const enable = async () => {
+    await enableBase();
 
     await target.send("Accessibility.enable");
+
+    accessibility = true;
+  };
+
+  const ensureAccessibility = async () => {
+    if (accessibility) {
+      return;
+    }
+
+    await target.send("Accessibility.enable");
+
+    accessibility = true;
   };
 
   const boxOf = async (selector: string) => {
@@ -146,14 +164,18 @@ export function createCdpClient(target: CdpTarget) {
     });
   };
 
-  const axTree = async () =>
-    axNodesOf(await target.send("Accessibility.getFullAXTree"));
+  const axTree = async () => {
+    await ensureAccessibility();
+
+    return axNodesOf(await target.send("Accessibility.getFullAXTree"));
+  };
 
   const unnamedControls = async () => interactiveWithoutName(await axTree());
 
   return {
     state: () => state,
     enable,
+    enableBase,
     evaluate,
     boxOf,
     clickAt,

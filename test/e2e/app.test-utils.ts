@@ -66,8 +66,20 @@ export async function startDemo(port = 5173) {
   return { process: child, ready, file };
 }
 
-export async function startApp(target: string, hubPort = 7317) {
-  const readyFile = logPath("ready");
+export async function startApp(
+  target: string,
+  hubPort = 7317,
+  options: { waitForPage?: boolean } = {},
+) {
+  const readyFile = logPath(`ready-${hubPort}`);
+
+  const runtimeFile = path.join(
+    workspaceRoot(),
+    ".veya",
+    "e2e",
+    `runtime-${hubPort}.json`,
+  );
+
   const env = { ...process.env };
 
   delete env.ELECTRON_RUN_AS_NODE;
@@ -75,6 +87,8 @@ export async function startApp(target: string, hubPort = 7317) {
   await mkdir(path.dirname(readyFile), { recursive: true });
 
   await rm(readyFile, { force: true });
+
+  await rm(runtimeFile, { force: true });
 
   const child = spawn(
     path.join(workspaceRoot(), "apps/desktop/node_modules/.bin/electron"),
@@ -85,9 +99,11 @@ export async function startApp(target: string, hubPort = 7317) {
         ...env,
         VEYA_HEADLESS: "1",
         VEYA_WAIT_FOR_SESSION: "1",
+        ...(options.waitForPage ? { VEYA_WAIT_FOR_PAGE: "1" } : {}),
         VEYA_TARGET: target,
         VEYA_HUB_PORT: String(hubPort),
         VEYA_READY_FILE: readyFile,
+        VEYA_RUNTIME_FILE: runtimeFile,
       },
       stdio: ["ignore", "ignore", "pipe"],
     },

@@ -3,6 +3,7 @@ import {
   type ContextComponent,
   type Snapshot,
 } from "@veya/protocol";
+import { capabilitiesOf } from "./capabilities.ts";
 import { byteLength } from "./budget.ts";
 import { diffComponents, diffState } from "./diff.ts";
 import { summarizeEvent } from "./events.ts";
@@ -41,6 +42,7 @@ export function compileDiff(
 
   const build = () => {
     const omitted: Omitted = {
+      outline: 0,
       components:
         componentChanges.added.length +
         componentChanges.changed.length +
@@ -67,6 +69,7 @@ export function compileDiff(
         truncated: truncated(omitted),
       },
       page,
+      capabilities: capabilitiesOf(input.snapshot),
       signals: signals.filter((_, index) => selection.signals.has(index)),
       changes: {
         components: {

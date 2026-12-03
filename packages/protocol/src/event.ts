@@ -16,6 +16,7 @@ export const EVENT_TYPES = [
   "error.uncaught",
   "error.console",
   "navigation.committed",
+  "navigation.failed",
   "human.feedback",
   "signal.raised",
   "cdp.detached",

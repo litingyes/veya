@@ -38,3 +38,5 @@ export function createHistory(options: { sessionId: string; limit?: number }) {
 
   return { add, latest, find };
 }
+
+export type ContextHistory = ReturnType<typeof createHistory>;

@@ -134,6 +134,7 @@ describe("compileContext baseline", () => {
     expect(document.events[1]?.summary).toContain("500");
 
     expect(document.omitted).toEqual({
+      outline: 0,
       components: 0,
       state: 0,
       events: 0,
@@ -274,6 +275,7 @@ describe("compileContext diff", () => {
     expect(document.changes.events.map((event) => event.seq)).toEqual([1, 2]);
 
     expect(document.omitted).toEqual({
+      outline: 0,
       components: 0,
       state: 0,
       events: 0,

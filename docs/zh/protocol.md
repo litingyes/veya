@@ -27,20 +27,21 @@ Veya 的每个参与者都说这套协议：接入版应用通过它上报，hub
 
 一个 session 就是一个接入过的页面。
 
-| 字段        | 含义                            |
-| ----------- | ------------------------------- |
-| `id`        | session 身份。                  |
-| `url`       | hello 时的页面 URL。            |
-| `route`     | hello 时的页面 route。          |
-| `title`     | 页面标题，已知时提供。          |
-| `mode`      | `human`、`agent` 或 `managed`。 |
-| `channel`   | runtime 与 CDP 状态。           |
-| `viewport`  | hello 时的页面 viewport。       |
-| `startedAt` | epoch 毫秒。                    |
+| 字段        | 含义                                    |
+| ----------- | --------------------------------------- |
+| `id`        | session 身份。                          |
+| `url`       | hello 时的页面 URL。                    |
+| `route`     | hello 时的页面 route。                  |
+| `title`     | 页面标题，已知时提供。                  |
+| `mode`      | `human`、`agent` 或 `managed`。         |
+| `origin`    | 窗口创建时为 `host`，否则为 `runtime`。 |
+| `channel`   | runtime 与 CDP 状态。                   |
+| `viewport`  | hello 时的页面 viewport。               |
+| `startedAt` | epoch 毫秒。                            |
 
-桌面应用会打开一个人类产品窗口，以及一个使用独立持久 profile 的 Agent 产品窗口。preload 报告窗口类型，runtime 把它写进 `session.mode`。
+桌面应用会打开一个人类产品窗口，以及一个使用独立持久 profile 的 Agent 产品窗口。preload 报告窗口类型和宿主分配的 session id，runtime 把它们写进 `session.mode` 和 `session.id`。
 
-每次页面加载都会创建一个 session。同一 `url` 且同一 `mode` 出现更新的 session 时，hub 会把旧 session 标记为 `replacedBy`，并把 `session.replaced` 事件写入新 session。同一 URL 的人类 session 和 Agent session 可以共存，不会互相替换。
+session 属于窗口。宿主在页面加载前创建它，此时 `channel.runtime: false`，只有 CDP 证据。页面里的 runtime 启动时用同一个 id 发 `session.hello`，hub 原地升级这个 session：`channel.runtime` 变成 `true`，已有的 CDP 事件和 outline 保留。没有宿主的页面（普通浏览器标签）用自己的 id 创建 session；同一 `url` 且同一 `mode` 出现更新的 session 时，hub 把旧 session 标记为 `replacedBy`。
 
 ## 事件类型
 
@@ -59,6 +60,7 @@ Veya 的每个参与者都说这套协议：接入版应用通过它上报，hub
 | `error.uncaught`            | runtime \| browser | `message`、`stack`、`componentId`                              |
 | `error.console`             | runtime \| browser | `level`、`message`                                             |
 | `navigation.committed`      | browser            | `from`、`to`                                                   |
+| `navigation.failed`         | browser            | `url`、`code`、`description`                                   |
 | `human.feedback`            | runtime            | `target`、`note`、`artifactId`                                 |
 | `signal.raised`             | hub                | `signalId`、`rule`、`severity`                                 |
 | `cdp.detached`              | hub                | `reason`                                                       |
@@ -80,9 +82,15 @@ Veya 的每个参与者都说这套协议：接入版应用通过它上报，hub
 
 `source: null` 是事实，不是需要填补的缺口。规则 `R008` 会报告构建从未标注的组件。
 
+## 页面轮廓
+
+没有 runtime 的页面仍然有结构。`snapshot.outline` 是宿主能从 DOM 证明的可见元素的扁平、限量列表：角色、可访问名称、文本、selector、bounds 和控件状态。它是启发式的，不是 DOM；selector 只是尽力而为的定位符，`data-veya-id` 是唯一稳定的身份。
+
+轮廓默认最多 80 个元素（上限 200）。它是组件树的黑盒对应物：组件说明应用想表达什么，轮廓说明页面显示了什么。
+
 ## Snapshot
 
-`inspect` 返回一个 snapshot：协议版本、session、采集时间、URL 与 route、viewport、组件树、按状态 id 索引的业务状态、diagnostics，以及通道状态（`{ runtime, cdp }`）。
+`inspect` 返回一个 snapshot：协议版本、session、采集时间、URL 与 route、viewport、组件树、页面轮廓、按状态 id 索引的业务状态、diagnostics，以及通道状态（`{ runtime, cdp }`）。
 
 Diagnostics 包含观察到的错误、console 错误数、失败和慢请求、待处理请求数，以及运行时测量的 Web 性能条目。
 
@@ -100,7 +108,9 @@ Diagnostics 包含观察到的错误、console 错误数、失败和慢请求、
 | `since`              | 无       | 有   | 调用方传入的 cursor。                                                               |
 | `budget`             | 有       | 有   | `maxBytes`、精确的 UTF-8 `usedBytes` 和 `truncated`。                               |
 | `page`               | 有       | 有   | snapshot 时间、URL、route、标题、mode、viewport、通道和最后一次 probe 的 viewport。 |
+| `capabilities`       | 有       | 有   | `evidence`（`black-box`/`white-box`）以及哪些证据 section 存在。                    |
 | `signals`            | 有       | 有   | 当前失败信号及其证据。                                                              |
+| `outline`            | 有       | 无   | 没有 runtime 时仍然存在的页面轮廓。                                                 |
 | `components`         | 有       | 无   | 扁平、前序的组件轮廓，带 `parentId` 和 `source`。                                   |
 | `state`              | 有       | 无   | 业务状态，以顶层 state id 为粒度打包。                                              |
 | `diagnostics`        | 有       | 无   | 计数器、失败与慢请求、错误和性能数据。                                              |

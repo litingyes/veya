@@ -115,6 +115,12 @@ export async function handleRequest(
     return;
   }
 
+  if (segments[1] === "capabilities") {
+    sendJson(res, 200, services.capabilities());
+
+    return;
+  }
+
   if (segments[1] === "artifacts" && segments[2]) {
     try {
       const bytes = await readFile(services.artifact(segments[2]));
@@ -157,6 +163,12 @@ export async function handleRequest(
       visual: record.visual,
       replacedBy: record.replacedBy,
     });
+
+    return;
+  }
+
+  if (segments[3] === "survey") {
+    sendJson(res, 200, { survey: services.survey(id) });
 
     return;
   }

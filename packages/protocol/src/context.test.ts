@@ -37,7 +37,17 @@ const base: ContextDocument = {
   baseline: true,
   budget: { maxBytes: 8_192, usedBytes: 640, truncated: false },
   page,
+  capabilities: {
+    evidence: "white-box",
+    runtime: true,
+    cdp: true,
+    components: true,
+    state: true,
+    source: true,
+    outline: false,
+  },
   signals: [signal],
+  outline: [],
   components: [
     {
       id: "dashboard.revenue",
@@ -70,6 +80,7 @@ const base: ContextDocument = {
     },
   ],
   omitted: {
+    outline: 0,
     components: 0,
     state: 0,
     events: 0,
@@ -88,6 +99,15 @@ const diff: ContextDocument = {
   since: "ctx_1",
   budget: { maxBytes: 8_192, usedBytes: 320, truncated: false },
   page,
+  capabilities: {
+    evidence: "white-box",
+    runtime: true,
+    cdp: true,
+    components: true,
+    state: true,
+    source: true,
+    outline: false,
+  },
   signals: [],
   changes: {
     components: {
@@ -113,6 +133,7 @@ const diff: ContextDocument = {
     ],
   },
   omitted: {
+    outline: 0,
     components: 0,
     state: 0,
     events: 0,

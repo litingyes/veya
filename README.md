@@ -22,11 +22,18 @@ evidence into a budgeted brief, and an MCP endpoint hands the result to any agen
 | Sessions, evidence store, commands, visual comparison | `@veya/hub`         | done, 29 tests          |
 | Deterministic signals R001–R009                       | `@veya/signals`     | done, 11 tests          |
 | Budgeted context brief and diffs                      | `@veya/context`     | done, 21 tests          |
-| Eleven MCP tools over Streamable HTTP                 | `@veya/mcp`         | done, 11 tests          |
+| Thirteen MCP tools over Streamable HTTP               | `@veya/mcp`         | done                    |
+| CLI over the hub HTTP API and discovery file          | `@veya/cli`         | done                    |
+| macOS app bundle and GitHub Release                   | `apps/desktop`      | built, ad-hoc signed    |
 | Electron console, human and agent windows             | `apps/desktop`      | built, acceptance green |
 | Instrumented dashboard fixture                        | `apps/demo`         | done, 4 tests           |
 
 `pnpm check` is green: formatting, lint, type check, the unit tests, the bilingual docs check and the docs build. `pnpm test:e2e` drives a real Electron app through the whole loop.
+
+Any page the app opens is a session. Without the runtime it is black-box: title, route,
+viewport, a capped DOM outline, network, console and CDP actions. When a runtime greets with
+the same session id, the hub upgrades that session in place; components, business state and
+source appear without losing the black-box evidence.
 
 ## Getting started
 
@@ -35,10 +42,16 @@ pnpm install
 pnpm check          # vp check (fmt, lint, typecheck) and vp test
 pnpm dev            # the environment: hub, MCP endpoint, human and agent windows
 pnpm dev:demo       # in any order: the product under development on 127.0.0.1:5173
+pnpm exec vpx packages/cli/src/bin.ts status   # the CLI reads ~/.veya/runtime.json
 ```
 
 `pnpm dev` is ready as soon as the hub answers; both product windows retry every second
 until the app under development is listening, so start the two in whichever order suits.
+
+A macOS build can be downloaded from Releases: unzip `Veya-<version>-arm64.zip`, move
+`Veya.app` to Applications, and open it. The first launch installs the `veya` command,
+writes `~/.veya/runtime.json`, and starts the MCP endpoint. It is ad-hoc signed, not
+notarized; see [Install the app](docs/guide/install.md) for the Gatekeeper step.
 
 Point an MCP client at the running app:
 
@@ -50,9 +63,9 @@ Point an MCP client at the running app:
 }
 ```
 
-The tools are `veya_sessions`, `veya_context`, `veya_inspect`, `veya_state`, `veya_events`,
-`veya_trace`, `veya_signals`, `veya_visual`, `veya_screenshot`, `veya_perform` and
-`veya_navigate`. Without
+The tools are `veya_sessions`, `veya_capabilities`, `veya_survey`, `veya_context`,
+`veya_inspect`, `veya_state`, `veya_events`, `veya_trace`, `veya_signals`, `veya_visual`,
+`veya_screenshot`, `veya_perform` and `veya_navigate`. Without
 a `sessionId`, the tools use the newest agent session, so an agent navigating does not
 touch the human window; pass the human session id to read or act on it. The app serves MCP
 over HTTP; `@veya/mcp` also exports `serveMcpStdio` for embedders, but no CLI wraps it in
@@ -120,11 +133,12 @@ GitHub Actions.
 
 ## Status
 
-v0.1, pre-release, not published. The loop is verified end to end: an instrumented Vite +
-React app reports components with source locations, the hub joins them with requests and
-state changes, the signal rules name the planted defects with evidence, and `perform` runs
-an ordered click-and-expect list, stopping at the first unmet expectation with its step
-index. `veya_visual` compares the live page with a reference page in a hidden window:
+v0.1, pre-release, not published to npm. A macOS app (ad-hoc signed, not notarized) is
+built into `release/` and published as a draft GitHub Release by the release workflow. The
+loop is verified end to end: any page is a black-box session, an instrumented Vite + React
+app upgrades it in place with components and source locations, the hub joins evidence,
+signals name the planted defects, and `perform` runs an ordered click-and-expect list,
+stopping at the first unmet expectation with its step index. `veya_visual` compares the live page with a reference page in a hidden window:
 design tokens, computed CSS, geometry and optional text, with source locations and
 screenshots, and a failing `R009` in the brief. See
 `docs/decisions.md` for what is deferred.

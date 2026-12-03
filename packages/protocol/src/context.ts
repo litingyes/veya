@@ -1,9 +1,11 @@
 import { z } from "zod";
+import { contextCapabilitiesSchema } from "./capabilities.ts";
 import { channelStatusSchema } from "./channel.ts";
 import { componentRoleSchema, dataStatusSchema } from "./component.ts";
 import { diagnosticsSchema } from "./diagnostics.ts";
 import { eventTypeSchema } from "./event.ts";
 import { jsonObjectSchema, jsonValueSchema } from "./json.ts";
+import { outlineNodeSchema } from "./outline.ts";
 import { signalSchema } from "./signal.ts";
 import { sourceRefSchema, viewportSchema } from "./source.ts";
 
@@ -64,6 +66,7 @@ const pageSchema = z.object({
 });
 
 const omittedSchema = z.object({
+  outline: z.number().int().nonnegative(),
   components: z.number().int().nonnegative(),
   state: z.number().int().nonnegative(),
   events: z.number().int().nonnegative(),
@@ -84,6 +87,7 @@ const common = {
   generatedAt: z.number().int().nonnegative(),
   budget: budgetSchema,
   page: pageSchema,
+  capabilities: contextCapabilitiesSchema,
   signals: z.array(signalSchema),
   omitted: omittedSchema,
   next: z.array(nextHintSchema),
@@ -93,6 +97,7 @@ const baselineSchema = z.object({
   ...common,
   baseline: z.literal(true),
   baselineReason: z.literal("cursor_unavailable").optional(),
+  outline: z.array(outlineNodeSchema).optional(),
   components: z.array(contextComponentSchema),
   state: jsonObjectSchema,
   diagnostics: diagnosticsSchema,

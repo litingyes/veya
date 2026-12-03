@@ -179,3 +179,26 @@ describe("evaluateSignals", () => {
     expect(failure?.evidence.componentId).toBe("bare");
   });
 });
+
+describe("black-box applicability", () => {
+  it("marks runtime-only rules as not applicable", () => {
+    const signals = evaluateSignals({
+      snapshot: makeSnapshot({ channel: { runtime: false, cdp: true } }),
+      events: [],
+    });
+
+    const runtimeOnly = signals.filter(
+      (signal) => signal.rule === "R004" || signal.rule === "R008",
+    );
+
+    expect(runtimeOnly).toHaveLength(2);
+
+    expect(
+      runtimeOnly.every(
+        (signal) =>
+          signal.status === "pass" &&
+          signal.summary.includes("no Veya runtime"),
+      ),
+    ).toBe(true);
+  });
+});

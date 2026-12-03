@@ -13,7 +13,10 @@ export interface SessionSummary {
   id: string;
   url: string;
   route: string;
+  title?: string;
   mode: string;
+  origin: "host" | "runtime";
+  evidence: "black-box" | "white-box";
   events: number;
   runtime: boolean;
   cdp: boolean;
@@ -38,8 +41,16 @@ export function LivePanel(props: {
           <dt className="text-muted-foreground">Route</dt>
           <dd className="truncate font-mono text-xs">{props.session.route}</dd>
           <dt className="text-muted-foreground">Mode</dt>
-          <dd>
+          <dd className="flex flex-wrap gap-1">
             <Badge variant="secondary">{props.session.mode}</Badge>
+            <Badge
+              variant={
+                props.session.evidence === "white-box" ? "secondary" : "outline"
+              }
+            >
+              {props.session.evidence}
+            </Badge>
+            <Badge variant="outline">{props.session.origin}</Badge>
           </dd>
           <dt className="text-muted-foreground">Channels</dt>
           <dd className="flex flex-wrap gap-1">
@@ -102,13 +113,44 @@ export function TimelinePanel(props: { events: EventEnvelope[] }) {
 
 export function InspectorPanel(props: { snapshot: Snapshot | null }) {
   const components = props.snapshot?.components ?? [];
+  const outline = props.snapshot?.outline ?? [];
+
+  if (components.length === 0 && outline.length > 0) {
+    return (
+      <Panel
+        title="Page outline"
+        action={<Badge variant="outline">{outline.length}</Badge>}
+      >
+        <ScrollArea className="h-72 pr-3">
+          <ul className="divide-y divide-border">
+            {outline.map((node) => (
+              <li
+                key={node.ref}
+                className="grid gap-0.5 py-2 first:pt-0 last:pb-0"
+              >
+                <span className="text-sm">
+                  {node.name ?? node.role}{" "}
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {node.role}
+                  </span>
+                </span>
+                <span className="truncate font-mono text-[11px] text-muted-foreground">
+                  {node.selector}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </ScrollArea>
+      </Panel>
+    );
+  }
 
   return (
     <Panel title="Components">
       {components.length === 0 ? (
         <PanelEmpty
           title="No components"
-          description="The runtime has not reported any component."
+          description="No runtime component and no page outline were captured."
         />
       ) : (
         <ScrollArea className="h-72 pr-3">

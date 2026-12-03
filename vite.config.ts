@@ -156,6 +156,7 @@ export default defineConfig({
       "packages/*/src/**/*.test.ts",
       "packages/*/src/**/*.test.tsx",
       "apps/*/src/**/*.test.tsx",
+      "apps/*/electron/**/*.test.ts",
       "apps/*/server/**/*.test.ts",
       "test/docs/**/*.test.ts",
       "test/e2e/**/*.test.ts",

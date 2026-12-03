@@ -1,6 +1,6 @@
 ---
 title: MCP for agents
-description: Connect an MCP client to the running app and use the eleven Veya tools.
+description: Connect an MCP client to the running app and use the thirteen Veya tools.
 ---
 
 # MCP for agents
@@ -33,27 +33,35 @@ If you change `VEYA_HUB_PORT`, change the URL to match.
 
 Every tool that reads a session accepts an optional `sessionId`. Without one, the tool uses the newest agent session; if there is no agent session, it uses the newest session. The human window is a session too, so pass its id to read or act on it.
 
-Call `veya_sessions` first when you need to choose a session explicitly. Each session reports its `mode`: `human` for the default window and `agent` for the window with its own profile.
+Call `veya_sessions` first when you need to choose a session explicitly. Each session reports its `mode`: `human` for the default window and `agent` for the window with its own profile. It also reports `origin` (`host` or `runtime`) and `evidence` (`black-box` or `white-box`).
 
 ## Tools
 
-| Tool              | Arguments                                                                                   | Returns                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `veya_sessions`   | none                                                                                        | Session summaries: id, URL, route, mode, start time, event count, channels and replacement id.                                                  |
-| `veya_context`    | `sessionId?`, `since?`, `maxBytes?`                                                         | A budgeted baseline or diff: failing signals, components with sources, state, diagnostics, events, `omitted` and `next`.                        |
-| `veya_inspect`    | `sessionId?`, `depth?`                                                                      | The full semantic snapshot: protocol version, session, URL and route, viewport, component tree, business state, diagnostics and channel status. |
-| `veya_state`      | `sessionId?`, `path?`                                                                       | The whole state map, or one dotted path such as `dashboard.projectCount`.                                                                       |
-| `veya_events`     | `sessionId?`, `since?`, `type?`, `trace?`, `limit?`                                         | Recorded events, newest last. Default limit is 200; maximum is 1000.                                                                            |
-| `veya_trace`      | `sessionId?`, `traceId`                                                                     | Every event sharing the trace id, ordered by sequence.                                                                                          |
-| `veya_signals`    | `sessionId?`, `viewport?`                                                                   | Evaluated R001–R009 signals. A viewport triggers a layout and accessibility probe before evaluation.                                            |
-| `veya_visual`     | `sessionId?`, `reference`, `targets`, `viewport?`, `waitFor?`, `timeoutMs?`, `tolerancePx?` | A reference comparison: token and computed-style differences, geometry, optional text, source locations and screenshot artefacts.               |
-| `veya_screenshot` | `sessionId?`, `fullPage?`                                                                   | `{ artifactId, url }` for a PNG of the window that owns the session.                                                                            |
-| `veya_perform`    | `sessionId?`, `steps`, `timeoutMs?`                                                         | An action result: `ok`, `action`, `traceId`, per-step outcomes, observed events, state changes and an error naming the failing step.            |
-| `veya_navigate`   | `sessionId?`, `url`                                                                         | An action result. The window that owns the session loads the URL; the default is the agent window.                                              |
+| Tool                | Arguments                                                                                   | Returns                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `veya_sessions`     | none                                                                                        | Session summaries: id, URL, route, title, mode, origin, evidence, start time, event count, channels and replacement id.                         |
+| `veya_capabilities` | none                                                                                        | What this build can do: protocol, sessions, channels, signal requirements, limits and the MCP tools.                                            |
+| `veya_survey`       | `sessionId?`                                                                                | A page capability map: landmarks, controls, links, headings and forms with selectors.                                                           |
+| `veya_context`      | `sessionId?`, `since?`, `maxBytes?`                                                         | A budgeted baseline or diff: capabilities, failing signals, page outline or components, state, diagnostics, events, `omitted` and `next`.       |
+| `veya_inspect`      | `sessionId?`, `depth?`                                                                      | The full semantic snapshot: protocol version, session, URL and route, viewport, component tree, business state, diagnostics and channel status. |
+| `veya_state`        | `sessionId?`, `path?`                                                                       | The whole state map, or one dotted path such as `dashboard.projectCount`.                                                                       |
+| `veya_events`       | `sessionId?`, `since?`, `type?`, `trace?`, `limit?`                                         | Recorded events, newest last. Default limit is 200; maximum is 1000.                                                                            |
+| `veya_trace`        | `sessionId?`, `traceId`                                                                     | Every event sharing the trace id, ordered by sequence.                                                                                          |
+| `veya_signals`      | `sessionId?`, `viewport?`                                                                   | Evaluated R001–R009 signals. A viewport triggers a layout and accessibility probe before evaluation.                                            |
+| `veya_visual`       | `sessionId?`, `reference`, `targets`, `viewport?`, `waitFor?`, `timeoutMs?`, `tolerancePx?` | A reference comparison: token and computed-style differences, geometry, optional text, source locations and screenshot artefacts.               |
+| `veya_screenshot`   | `sessionId?`, `fullPage?`                                                                   | `{ artifactId, url }` for a PNG of the window that owns the session.                                                                            |
+| `veya_perform`      | `sessionId?`, `steps`, `timeoutMs?`                                                         | An action result: `ok`, `action`, `traceId`, per-step outcomes, observed events, state changes and an error naming the failing step.            |
+| `veya_navigate`     | `sessionId?`, `url`                                                                         | An action result. The window that owns the session loads the URL; the default is the agent window.                                              |
+
+### `veya_capabilities` and `veya_survey`
+
+`veya_capabilities` needs no session. It returns the protocol version, live session count, channels, every signal rule with its requirement (`page` or `runtime`), limits and the tool list. Use it once when an agent needs to know what this build can do; it is also available as `veya capabilities`.
+
+`veya_survey` maps the current page: landmarks, controls, links, headings and forms, each with a selector. It works on a black-box page; `capabilities.evidence` and `notes` state that components, business state and source are absent. It is the fastest first read on an unfamiliar page, before `veya_context`.
 
 ### `veya_context`
 
-`veya_context` is the default read. Without `since` it returns a baseline; with the `cursor` from a previous response it returns only what changed. The document carries current failing signals, a flat source-linked component outline, business state, diagnostics, recent event summaries, `omitted` counts and `next` hints.
+`veya_context` is the default read. Without `since` it returns a baseline; with the `cursor` from a previous response it returns only what changed. The document carries current failing signals, a flat source-linked component outline, business state, diagnostics, recent event summaries, `omitted` counts and `next` hints. `capabilities` states which evidence exists; a page without the runtime returns `evidence: "black-box"` and `outline` instead of `components` and `state`.
 
 ```json
 {
@@ -75,7 +83,7 @@ Call `veya_sessions` first when you need to choose a session explicitly. Each se
 
 ### `veya_inspect`
 
-The full snapshot. Prefer `veya_context` for the default brief; use this when you need the complete tree, bounds or props.
+The full snapshot. Prefer `veya_context` for the default brief; use this when you need the complete tree, bounds or props. A black-box snapshot carries `outline` and empty `components`/`state`.
 
 `depth` limits the component tree. A depth of `1` returns only the root components without children. Omit it for the full tree.
 
@@ -119,7 +127,7 @@ Without `viewport`, the rules evaluate the evidence already captured. With a vie
 }
 ```
 
-See [Signals](/guide/signals) for what each rule needs.
+See [Signals](/guide/signals) for what each rule needs. R004 and R008 report a pass with "not applicable" when the page has no runtime.
 
 ### `veya_visual`
 
@@ -156,7 +164,7 @@ A standalone hub has no window to capture and answers with a host error.
 
 ### `veya_perform`
 
-`veya_perform` runs an ordered list of steps and verifies the product after each click. A click that lands is not a behaviour that worked.
+`veya_perform` runs an ordered list of steps and verifies the product after each click. A click that lands is not a behaviour that worked. State expectations need the runtime; on a black-box page the tool returns `unsupported_without_runtime` instead of waiting for a state that cannot be reported.
 
 - `{ "kind": "click", "target": "project.create" }` clicks a semantic id or a CSS selector.
 - `{ "kind": "expect", "expect": { "events": [...], "state": { ... } } }` waits for those event types in the most recent click's trace, and for the current dotted state paths to match.

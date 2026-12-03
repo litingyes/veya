@@ -64,7 +64,7 @@ ELECTRON_MIRROR=https://registry.npmmirror.com/-/binary/electron/ pnpm install
 1. 人类和 Agent 产品窗口都已打开并加载。默认目标是 `VEYA_TARGET` 和 `VEYA_AGENT_TARGET`（未修改时是 `http://127.0.0.1:5173`）。
 2. 使用 demo 时，`pnpm dev:demo` 正在运行。
 3. 页面接入了 `@veya/vite-plugin`，且插件在 serve 模式生效。
-4. 页面是 Vite + React。没有运行时的页面在 v0.1 不会创建 session。
+4. 如果你期待组件、状态和源码，页面应是接入了 `@veya/vite-plugin` 的 Vite + React 应用。没有运行时的页面仍会创建黑盒 session。
 5. 运行时能访问 `ws://127.0.0.1:7317/v1/runtime`。自定义 hub 端口时同步修改 `hubUrl`。
 
 `pnpm dev` 每秒重试两个产品 URL，所以先启动它再启动 demo 也没问题。`veya_sessions` 应该显示一个 `mode: human` 和一个 `mode: agent` session。
@@ -76,7 +76,7 @@ ELECTRON_MIRROR=https://registry.npmmirror.com/-/binary/electron/ pnpm install
 - `VEYA_AGENT_TARGET` 必须指向接入过的页面；默认等于 `VEYA_TARGET`。
 - Agent 窗口使用 `.cache/electron-user-data/Partitions` 下的 `persist:veya-agent` partition。如果旧 profile 卡住，清掉那个目录。
 - Veya preload 必须暴露窗口类型。自定义 Electron shell 如果不用 `apps/desktop/electron/preload.ts`，所有窗口都会报告 `human`，两个 session 会互相替换。
-- 两个窗口都需要运行时；没有插件的页面在两个窗口里都不会创建 session。
+- 两个窗口都有 session；没有插件的页面在两个窗口里都是黑盒，没有组件和状态。
 
 不传 `sessionId` 时，MCP 工具默认操作最新的 Agent session。如果工具作用到了错误的页面，传 `veya_sessions` 里的 session id。
 
@@ -88,7 +88,7 @@ ELECTRON_MIRROR=https://registry.npmmirror.com/-/binary/electron/ pnpm install
 
 - 页面刚加载；等运行时 hello 和第一份 snapshot 到达后重试。
 - 运行时发出了格式错误的 snapshot；检查浏览器 console 和 hub 日志。
-- 运行时没有运行。没有插件时根本不会有 session。
+- 运行时没有运行。没有插件时 session 是黑盒：有页面轮廓，但没有组件和状态。
 
 ## 上下文简报退回 baseline 或被截断
 
@@ -138,7 +138,7 @@ pass 可能只是规则没有证据可看。
 - v0.1 的内置 host 不为 R007 提供对比度样本，所以它默认 pass。
 - R009 需要一次完成的 `veya_visual`；没有比较时它以“未采集视觉比较”pass。
 - R003 和 R004 需要失败请求。还没加载数据的页面没有可报告的内容。
-- R008 只对应用真正上报的组件生效。没有任何组件的页面也没有可检查的对象。
+- R008 只对应用真正上报的组件生效；没有运行时时它会报告“不适用”。
 
 先与产品交互，再带 viewport 运行规则。
 
@@ -164,13 +164,13 @@ pass 可能只是规则没有证据可看。
 
 ## 控制台显示旧 session
 
-每次页面加载都会创建 session。同一 URL 且同一 mode 出现新 session 时，hub 会把旧 session 标记为被新 session `replacedBy`。人类和 Agent session 可以共存；控制台跟随选中的 session，默认是人类 session。
+桌面宿主在每个窗口的刷新和导航之间保持同一个 session。独立 runtime session 在同一 URL 且同一 mode 出现新 session 时才会被替换，hub 会把旧的标记为 `replacedBy`。人类和 Agent session 可以共存；控制台跟随选中的 session，默认是人类 session。
 
 如果需要旧证据，在刷新前按 session id 查询。`.veya/` 下的 JSONL 存储保留了已经写入的内容，但应用重启后内存中的 registry 会清空。
 
 ## 没有 Fast Refresh
 
-Vite+ 内联了 Vite，`@vitejs/plugin-react` 无法解析它，Veya 插件保持自包含。保存文件会刷新页面，而不是热更新。刷新会创建新 session，这是预期行为。
+Vite+ 内联了 Vite，`@vitejs/plugin-react` 无法解析它，Veya 插件保持自包含。保存文件会刷新页面，而不是热更新。桌面 session 会跨刷新保留，这是预期行为。
 
 ## 重置本地状态
 
@@ -189,10 +189,18 @@ session 由运行中的 hub 保存在内存里；即使 JSONL 文件还在，重
 - `pnpm docs:preview` 提供生产构建预览。
 - 缺少中文页面会让 `pnpm check` 通过 i18n parity 测试失败。
 
+## 安装后的应用
+
+- **macOS 拒绝打开应用。** 它是 ad-hoc 签名、未公证。右键应用并选择 **打开**，或者运行 `xattr -dr com.apple.quarantine /Applications/Veya.app`。
+- **找不到 `veya`。** 首次启动后开一个新终端。控制台顶部会显示安装路径；`VEYA_CLI_DIR` 可以指定目录，`VEYA_SKIP_CLI_INSTALL=1` 跳过安装。如果目录不在 `PATH` 中，安装器会向 `~/.zshrc` 追加 `# >>> veya cli >>>` 块。
+- **Release 没有 dmg。** workflow 总会产出 zip；dmg 是可选的，取决于 runner 上的 `hdiutil`。
+- **控制台没有页面。** 在 Target 输入框填入 URL 并按 Open。下载的构建默认打开 `about:blank`。
+- **数据位置不对。** 打包应用写到 `~/Library/Application Support/Veya/data`；测试时可用 `VEYA_DATA_DIR` 覆盖。
+
 ## v0.1 已知缺口
 
-- 没有打包的桌面应用，也没有发布到 npm 的包。
-- 没有 shipped CLI；MCP 是 HTTP。
+- 只有 macOS：应用是 ad-hoc 签名、未公证；没有 Windows/Linux 构建、自动更新或发布到 npm 的包。
+- CLI 由应用在首次启动时安装；还没有独立的 CLI 包。MCP 是 HTTP。
 - 时间线里没有 `cdp.detached` 事件。
 - 内置 host 不为 R007 提供对比度样本。
 - 没有像素级视觉 diff 或设计文件导入；`veya_visual` 对可达的参考页面做数值比较。

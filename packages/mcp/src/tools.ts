@@ -51,6 +51,30 @@ export function defineVeyaTools(server: McpServer, ops: VeyaOperations) {
   );
 
   server.registerTool(
+    "veya_capabilities",
+    {
+      title: "Describe Veya",
+      description:
+        "Return what this Veya build can do: protocol, sessions, channels, signal rules with their requirements, limits and the MCP tools. No session is needed.",
+      inputSchema: {},
+    },
+    async () => json(await ops.capabilities()),
+  );
+
+  server.registerTool(
+    "veya_survey",
+    {
+      title: "Map the page",
+      description:
+        "Return a capability map of the current page: landmarks, controls, links, headings and forms with selectors. Works without the runtime; components and state are then absent.",
+      inputSchema: {
+        sessionId: sessionArg,
+      },
+    },
+    async ({ sessionId }) => json(await ops.survey({ sessionId })),
+  );
+
+  server.registerTool(
     "veya_context",
     {
       title: "Read the agent brief",

@@ -11,6 +11,7 @@ const severityRank = {
 export function emptySelection() {
   const selection: Selection = {
     signals: new Set(),
+    outline: new Set(),
     components: new Set(),
     added: new Set(),
     changed: new Set(),
@@ -51,4 +52,28 @@ export function isProblem(component: ContextComponent) {
 
 export function isInteractive(component: ContextComponent) {
   return component.role === "primary-action" || component.role === "navigation";
+}
+
+const priorityOutlineRoles = new Set([
+  "banner",
+  "button",
+  "checkbox",
+  "combobox",
+  "contentinfo",
+  "form",
+  "heading",
+  "link",
+  "main",
+  "menuitem",
+  "navigation",
+  "radio",
+  "region",
+  "searchbox",
+  "switch",
+  "tab",
+  "textbox",
+]);
+
+export function isOutlinePriority(role: string) {
+  return priorityOutlineRoles.has(role);
 }

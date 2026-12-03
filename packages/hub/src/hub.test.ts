@@ -774,3 +774,151 @@ describe("hub", () => {
     expect(response.status).toBe(404);
   });
 });
+
+describe("host page sessions", () => {
+  const outline = [
+    {
+      ref: "outline_1",
+      tag: "button",
+      role: "button",
+      name: "Create project",
+      selector: "#create",
+      bounds: { x: 8, y: 8, width: 80, height: 24 },
+      state: { visible: true },
+    },
+  ];
+
+  const diagnostics = {
+    errors: [],
+    consoleErrors: 1,
+    failedRequests: [
+      {
+        requestId: "req_page",
+        url: "http://127.0.0.1:5173/api",
+        method: "GET",
+        status: 500,
+        durationMs: 12,
+      },
+    ],
+    slowRequests: [],
+    pendingRequests: 0,
+  };
+
+  it("attaches a page without the runtime and compiles a black-box brief", async () => {
+    hub.services.attachPage({
+      id: "ses_page",
+      mode: "agent",
+      url: "http://127.0.0.1:5173/plain",
+      viewport: { width: 1440, height: 900, dpr: 1 },
+    });
+
+    hub.services.updatePage("ses_page", { outline, diagnostics });
+
+    const sessions = await fetch(`${hub.url}/v1/sessions`).then((res) =>
+      res.json(),
+    );
+
+    const page = sessions.sessions.find(
+      (entry: { id: string }) => entry.id === "ses_page",
+    );
+
+    expect(page).toMatchObject({
+      origin: "host",
+      evidence: "black-box",
+      runtime: false,
+      cdp: true,
+      replacedBy: null,
+    });
+
+    const brief = await fetch(`${hub.url}/v1/sessions/ses_page/context`).then(
+      (res) => res.json(),
+    );
+
+    expect(brief.context.capabilities).toEqual({
+      evidence: "black-box",
+      runtime: false,
+      cdp: true,
+      components: false,
+      state: false,
+      source: false,
+      outline: true,
+    });
+
+    expect(brief.context.outline).toHaveLength(1);
+    expect(brief.context.outline[0].selector).toBe("#create");
+
+    const evaluated = await fetch(`${hub.url}/v1/sessions/ses_page/signals`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({}),
+    }).then((res) => res.json());
+
+    const skipped = evaluated.signals.filter(
+      (signal: { rule: string; status: string; summary: string }) =>
+        (signal.rule === "R004" || signal.rule === "R008") &&
+        signal.status === "pass" &&
+        signal.summary.includes("no Veya runtime"),
+    );
+
+    expect(skipped).toHaveLength(2);
+
+    const capabilities = await fetch(`${hub.url}/v1/capabilities`).then((res) =>
+      res.json(),
+    );
+
+    expect(capabilities.protocol).toBe("0.1");
+    expect(capabilities.signals).toHaveLength(9);
+
+    expect(
+      capabilities.signals.find(
+        (signal: { id: string }) => signal.id === "R004",
+      )?.requires,
+    ).toBe("runtime");
+
+    const survey = await fetch(`${hub.url}/v1/sessions/ses_page/survey`).then(
+      (res) => res.json(),
+    );
+
+    expect(survey.survey.counts.controls).toBe(1);
+    expect(survey.survey.controls[0].selector).toBe("#create");
+    expect(survey.survey.capabilities.evidence).toBe("black-box");
+  });
+
+  it("upgrades a host page in place when the runtime greets with its id", async () => {
+    const url = "http://127.0.0.1:5173/upgrade";
+
+    hub.services.attachPage({
+      id: "ses_upgrade",
+      mode: "agent",
+      url,
+      viewport: { width: 1440, height: 900, dpr: 1 },
+    });
+
+    const { socket } = await connect("ses_upgrade", url, "agent");
+
+    const detail = await fetch(`${hub.url}/v1/sessions/ses_upgrade`).then(
+      (res) => res.json(),
+    );
+
+    expect(detail.session.id).toBe("ses_upgrade");
+    expect(detail.session.origin).toBe("host");
+
+    expect(detail.session.channel.status).toEqual({
+      runtime: true,
+      cdp: true,
+    });
+
+    const sessions = await fetch(`${hub.url}/v1/sessions`).then((res) =>
+      res.json(),
+    );
+
+    const rows = sessions.sessions.filter(
+      (entry: { id: string }) => entry.id === "ses_upgrade",
+    );
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.evidence).toBe("white-box");
+
+    socket.close();
+  });
+});

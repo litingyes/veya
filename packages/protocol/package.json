@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./survey": "./src/agent/survey.ts",
+    "./capabilities": "./src/agent/capabilities.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

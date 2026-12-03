@@ -10,6 +10,8 @@ import {
   type VisualRequest,
 } from "@veya/protocol";
 import { type SessionSummary } from "@veya/hub";
+import { type CapabilityResponse } from "./manifest.ts";
+import { type SurveyDocument } from "@veya/protocol/survey";
 
 export interface SessionTarget {
   sessionId?: string;
@@ -67,6 +69,8 @@ export interface VisualInput extends SessionTarget {
 
 export interface VeyaOperations {
   sessions(): Promise<SessionSummary[]>;
+  capabilities(): Promise<CapabilityResponse>;
+  survey(input: SessionTarget): Promise<SurveyDocument | null>;
   inspect(input: InspectInput): Promise<Snapshot | null>;
   state(input: StateInput): Promise<JsonValue>;
   events(input: EventsInput): Promise<EventEnvelope[]>;

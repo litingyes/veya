@@ -29,20 +29,21 @@ agent reads when it asks why the product did something.
 
 A session is one instrumented page.
 
-| Field       | Meaning                        |
-| ----------- | ------------------------------ |
-| `id`        | Session identity.              |
-| `url`       | Page URL at hello.             |
-| `route`     | Page route at hello.           |
-| `title`     | Page title, when known.        |
-| `mode`      | `human`, `agent` or `managed`. |
-| `channel`   | Runtime and CDP status.        |
-| `viewport`  | Page viewport at hello.        |
-| `startedAt` | Epoch milliseconds.            |
+| Field       | Meaning                                            |
+| ----------- | -------------------------------------------------- |
+| `id`        | Session identity.                                  |
+| `url`       | Page URL at hello.                                 |
+| `route`     | Page route at hello.                               |
+| `title`     | Page title, when known.                            |
+| `mode`      | `human`, `agent` or `managed`.                     |
+| `origin`    | `host` when the window created it, else `runtime`. |
+| `channel`   | Runtime and CDP status.                            |
+| `viewport`  | Page viewport at hello.                            |
+| `startedAt` | Epoch milliseconds.                                |
 
-The desktop app opens a human product window and an agent product window with its own persistent profile. The preload reports the window kind; the runtime writes it into `session.mode`.
+The desktop app opens a human product window and an agent product window with its own persistent profile. The preload reports the window kind and the session id the host assigned; the runtime writes both into `session.mode` and `session.id`.
 
-A page load creates a session. A newer session for the same `url` and `mode` replaces the previous one: the hub marks the old session `replacedBy` and emits `session.replaced` into the new one. Human and agent sessions for the same URL coexist and do not replace each other.
+A session belongs to a window. The host creates it before the page loads, with `channel.runtime: false` and CDP evidence only. When a runtime starts in that page it sends `session.hello` with the same id and the hub upgrades the session in place: `channel.runtime` becomes `true`, and the existing CDP events and outline stay. A page load without a host (a browser tab) creates a session with its own id; a newer session for the same `url` and `mode` replaces the previous one, and the hub marks the old session `replacedBy`.
 
 ## Event types
 
@@ -61,6 +62,7 @@ A page load creates a session. A newer session for the same `url` and `mode` rep
 | `error.uncaught`            | runtime \| browser | `message`, `stack`, `componentId`                             |
 | `error.console`             | runtime \| browser | `level`, `message`                                            |
 | `navigation.committed`      | browser            | `from`, `to`                                                  |
+| `navigation.failed`         | browser            | `url`, `code`, `description`                                  |
 | `human.feedback`            | runtime            | `target`, `note`, `artifactId`                                |
 | `signal.raised`             | hub                | `signalId`, `rule`, `severity`                                |
 | `cdp.detached`              | hub                | `reason`                                                      |
@@ -83,11 +85,22 @@ A component node is what the app says about itself, not what the DOM looks like.
 `source: null` is a fact, not a gap to fill in. Rule `R008` reports components the build
 never annotated.
 
+## Page outline
+
+A page without the runtime still has structure. `snapshot.outline` is a flat, capped list of
+the visible elements the host can prove from the DOM: role, accessible name, text, selector,
+bounds and control state. It is heuristic, not the DOM; a selector is a best-effort locator,
+and `data-veya-id` is the only stable identity.
+
+The outline holds at most 80 elements by default (200 maximum). It is the black-box
+counterpart of the component tree: components say what the app means, the outline says what
+the page shows.
+
 ## Snapshot
 
 `inspect` returns a snapshot: protocol version, session, capture time, URL and route,
-viewport, the component tree, the business state keyed by state id, diagnostics, and the
-channel status (`{ runtime, cdp }`).
+viewport, the component tree, the page outline, the business state keyed by state id,
+diagnostics, and the channel status (`{ runtime, cdp }`).
 
 Diagnostics carry the errors seen, a console error count, failed and slow requests, the
 pending request count, and the web performance entries the runtime measured.
@@ -106,7 +119,9 @@ A baseline (`baseline: true`) is returned without `since`; a diff (`baseline: fa
 | `since`              | no       | yes  | The cursor passed by the caller.                                                   |
 | `budget`             | yes      | yes  | `maxBytes`, exact UTF-8 `usedBytes` and `truncated`.                               |
 | `page`               | yes      | yes  | Snapshot time, URL, route, title, mode, viewport, channel and last probe viewport. |
+| `capabilities`       | yes      | yes  | `evidence` (`black-box`/`white-box`) and which evidence sections exist.            |
 | `signals`            | yes      | yes  | Current failing signals with evidence.                                             |
+| `outline`            | yes      | no   | The page outline that exists without the runtime.                                  |
 | `components`         | yes      | no   | Flat pre-order component outlines with `parentId` and `source`.                    |
 | `state`              | yes      | no   | Business state packed by top-level state id.                                       |
 | `diagnostics`        | yes      | no   | Counters, failed and slow requests, errors and performance.                        |

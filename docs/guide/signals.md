@@ -24,27 +24,28 @@ Signals are not a score and not an LLM judgement. They are rules over the eviden
 
 ## Rules
 
-| Rule | Title                              | Severity | What triggers a failure                                                                                                                       |
-| ---- | ---------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| R001 | Uncaught error                     | critical | An `error.uncaught` event. Evidence includes the trace, the component and its source location when known.                                     |
-| R002 | Console error                      | medium   | An `error.console` event. Evidence points at the trace.                                                                                       |
-| R003 | Failed request                     | high     | A request with a failing status or a transport error, recorded in diagnostics. Evidence carries the request id.                               |
-| R004 | Stuck loading                      | high     | A failed request exists and a component is still `loading` or `dataStatus: "loading"`. Evidence carries the component, source and request id. |
-| R005 | Horizontal overflow                | medium   | The page scrolls horizontally at the probed viewport. The hub stores a screenshot when it detects overflow.                                   |
-| R006 | Interactive control without a name | medium   | The accessibility probe finds an interactive control with no accessible name.                                                                 |
-| R007 | Low text contrast                  | low      | A contrast sample is below 4.5:1.                                                                                                             |
-| R008 | Component without source mapping   | low      | A reported component has `source: null`.                                                                                                      |
-| R009 | Reference design mismatch          | medium   | A completed `veya_visual` comparison found a token, style, geometry, text or missing-target difference.                                       |
+| Rule | Title                              | Severity | What triggers a failure                                                                                                                                       |
+| ---- | ---------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R001 | Uncaught error                     | critical | An `error.uncaught` event. Evidence includes the trace, the component and its source location when known.                                                     |
+| R002 | Console error                      | medium   | An `error.console` event. Evidence points at the trace.                                                                                                       |
+| R003 | Failed request                     | high     | A request with a failing status or a transport error, recorded in diagnostics. Evidence carries the request id.                                               |
+| R004 | Stuck loading                      | high     | Requires the runtime: a failed request exists and a component is still `loading` or `dataStatus: "loading"`. Without the runtime it passes as not applicable. |
+| R005 | Horizontal overflow                | medium   | The page scrolls horizontally at the probed viewport. The hub stores a screenshot when it detects overflow.                                                   |
+| R006 | Interactive control without a name | medium   | The accessibility probe finds an interactive control with no accessible name.                                                                                 |
+| R007 | Low text contrast                  | low      | A contrast sample is below 4.5:1.                                                                                                                             |
+| R008 | Component without source mapping   | low      | Requires the runtime: a reported component has `source: null`. Without the runtime it passes as not applicable.                                               |
+| R009 | Reference design mismatch          | medium   | A completed `veya_visual` comparison found a token, style, geometry, text or missing-target difference.                                                       |
 
 ## What each rule needs
 
 | Rule       | Source                                                                                                                            |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | R001, R002 | Runtime events. No probe needed.                                                                                                  |
-| R003, R004 | Snapshot diagnostics and component state. No probe needed.                                                                        |
+| R003       | Snapshot diagnostics. No probe needed.                                                                                            |
+| R004       | Snapshot diagnostics and component state; not applicable without the runtime.                                                     |
 | R005, R006 | A viewport probe: `veya_signals` with `viewport` while the Electron host is available.                                            |
 | R007       | Contrast samples. The bundled Electron host does not collect them in v0.1, so R007 reports a pass unless a host supplies samples. |
-| R008       | The component tree. No probe needed.                                                                                              |
+| R008       | The component tree; not applicable without the runtime.                                                                           |
 | R009       | A completed `veya_visual` comparison. Without one, the rule passes with “no visual comparison was captured”.                      |
 
 A pass for R005 without a viewport means "no layout probe was captured", not "the layout is correct". Pass `viewport` when you care about responsive layout.

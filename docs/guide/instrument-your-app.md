@@ -19,7 +19,7 @@ Everything here is **development only**. Do not ship `@veya/*` or the virtual ru
 - The app must be served by the Vite dev server. The plugin uses `apply: "serve"`.
 - The app must be on the same machine as the running Veya app, with the hub reachable at `ws://127.0.0.1:7317/v1/runtime`.
 
-Only Vite + React apps get the white-box channel in v0.1. A page without the runtime does not create a session; either product window can load it, but there is no evidence to inspect.
+Every page gets a black-box session. The plugin adds the white-box channel: component boundaries, business state, source locations and traces. A page without the runtime still has an outline and CDP evidence, so the tools work; `veya_context` reports the missing sections in `capabilities`.
 
 ## 1. Add the Vite plugin
 

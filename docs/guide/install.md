@@ -5,11 +5,19 @@ description: Download the macOS build, run the first launch, and use the install
 
 # Install the app
 
-The first public build is a macOS app, ad-hoc signed and not notarized. The GitHub Release carries a zip, and a dmg when the runner can create one.
+The first public build is a macOS app for Apple Silicon, ad-hoc signed and not notarized. Every GitHub Release carries a zip, a dmg and `SHA256SUMS.txt`.
 
 ## Download
 
-Open the repository's Releases page and download `Veya-<version>-arm64.zip` (or the dmg when present). Unzip it and drag `Veya.app` into `/Applications`.
+Open the repository's Releases page and download `Veya-<version>-macos-arm64.zip` (or the dmg) and `SHA256SUMS.txt`. The build requires macOS 13 or later on Apple Silicon; Intel Macs are not supported by this release.
+
+Verify the download:
+
+```bash
+shasum -a 256 -c SHA256SUMS.txt
+```
+
+Unzip the archive, or open the dmg and drag `Veya.app` into `/Applications`.
 
 The app is not notarized. On first launch macOS may refuse it:
 
@@ -96,18 +104,31 @@ Quit the app, delete `Veya.app`, then remove the CLI shim (`veya` in the directo
 
 ## Publishing a release
 
-Tag the commit and push the tag:
+`apps/desktop/package.json` holds the version and the tag must match it. Set `"version"` to `x.y.z` (no prerelease suffix), commit, then tag and push:
 
 ```bash
 git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The Release workflow runs `pnpm check`, `pnpm test:e2e`, builds the app, uploads the zip and dmg as workflow artifacts, and creates a draft GitHub Release. Review the draft and publish it. A manual `workflow_dispatch` run uploads the artifacts without creating a release.
+The Release workflow runs `pnpm check` on Ubuntu, then on macOS runs `pnpm test:e2e`, builds the app, packages it, and extracts and boots the result before uploading `Veya-<version>-macos-arm64.zip`, its dmg and `SHA256SUMS.txt` and creating a draft GitHub Release. Review the draft and publish it.
+
+A tag that does not equal `v<version>`, a prerelease suffix, a failed signature or a failed packaged-app check stops the run before a release exists. A manual `workflow_dispatch` run uploads the artifacts without creating a release.
+
+Run the same steps locally:
+
+```bash
+pnpm --filter @veya/desktop build
+pnpm exec vpx apps/desktop/build/package-macos.ts
+pnpm exec vpx apps/desktop/build/verify-macos.ts
+```
+
+A restricted shell cannot mount a disk image, so local packaging may skip the dmg with a warning and keep the zip; CI requires the dmg.
 
 ## Limits
 
 - macOS only for this release; Windows and Linux follow.
+- Apple Silicon (arm64) only; Intel Macs are not supported.
 - Ad-hoc signing, no notarization. Gatekeeper needs the one-time step above.
-- No auto-update, no published npm packages, no Windows/Linux.
+- No auto-update and no published npm packages.
 - The SDK is optional: without it every page is a black-box session with an outline, network, console, screenshots and CDP actions.

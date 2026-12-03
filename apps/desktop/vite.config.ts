@@ -11,6 +11,11 @@ export default defineConfig({
     }),
     tailwindcss(),
   ],
+  pack: {
+    deps: {
+      alwaysBundle: [/^@veya\//, /^zod$/],
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),

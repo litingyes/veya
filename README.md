@@ -48,10 +48,12 @@ pnpm exec vpx packages/cli/src/bin.ts status   # the CLI reads ~/.veya/runtime.j
 `pnpm dev` is ready as soon as the hub answers; both product windows retry every second
 until the app under development is listening, so start the two in whichever order suits.
 
-A macOS build can be downloaded from Releases: unzip `Veya-<version>-arm64.zip`, move
-`Veya.app` to Applications, and open it. The first launch installs the `veya` command,
-writes `~/.veya/runtime.json`, and starts the MCP endpoint. It is ad-hoc signed, not
-notarized; see [Install the app](docs/guide/install.md) for the Gatekeeper step.
+A macOS build can be downloaded from Releases: unzip
+`Veya-<version>-macos-arm64.zip` (or open the dmg), move `Veya.app` to Applications, and
+open it. Each release also carries `SHA256SUMS.txt`. The first launch installs the `veya`
+command, writes `~/.veya/runtime.json`, and starts the MCP endpoint. It requires macOS 13
+or later on Apple Silicon, is ad-hoc signed, and is not notarized; see
+[Install the app](docs/guide/install.md) for the Gatekeeper step.
 
 Point an MCP client at the running app:
 

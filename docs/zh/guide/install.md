@@ -5,11 +5,19 @@ description: 下载 macOS 构建、完成首次启动，并使用安装好的 ve
 
 # 安装应用
 
-第一个公开构建是 macOS 应用，使用 ad-hoc 签名，未公证。GitHub Release 提供 zip；runner 能创建时也提供 dmg。
+第一个公开构建是面向 Apple Silicon 的 macOS 应用，使用 ad-hoc 签名，未公证。每个 GitHub Release 都提供 zip、dmg 和 `SHA256SUMS.txt`。
 
 ## 下载
 
-打开仓库的 Releases 页面，下载 `Veya-<version>-arm64.zip`（或存在时的 dmg）。解压后把 `Veya.app` 拖进 `/Applications`。
+打开仓库的 Releases 页面，下载 `Veya-<version>-macos-arm64.zip`（或 dmg）以及 `SHA256SUMS.txt`。该构建需要 macOS 13 或更高版本，且仅支持 Apple Silicon（arm64）；Intel Mac 不受支持。
+
+校验下载：
+
+```bash
+shasum -a 256 -c SHA256SUMS.txt
+```
+
+解压 zip，或打开 dmg 后把 `Veya.app` 拖进 `/Applications`。
 
 应用没有公证。首次启动时 macOS 可能拒绝：
 
@@ -96,18 +104,31 @@ veya context         # 有预算的简报
 
 ## 发布一个版本
 
-给提交打 tag 并推送：
+`apps/desktop/package.json` 里是版本号，tag 必须与它一致。把 `"version"` 改成 `x.y.z`（不能带预发布后缀），提交后打 tag 并推送：
 
 ```bash
 git tag v0.1.0
 git push origin v0.1.0
 ```
 
-Release workflow 会运行 `pnpm check`、`pnpm test:e2e`，构建应用，把 zip 和 dmg 作为 workflow artifact 上传，并创建 draft GitHub Release。检查草稿后发布它。手动触发 `workflow_dispatch` 只上传 artifact，不创建 release。
+Release workflow 先在 Ubuntu 上运行 `pnpm check`，再在 macOS 上运行 `pnpm test:e2e`、构建应用、打包，并解压启动产物做验证，然后上传 `Veya-<version>-macos-arm64.zip`、对应 dmg 与 `SHA256SUMS.txt`，创建 draft GitHub Release。检查草稿后发布它。
+
+tag 与 `v<version>` 不一致、带预发布后缀、签名失败或打包后验证失败，都会在创建 release 之前终止。手动 `workflow_dispatch` 只上传 artifact，不创建 release。
+
+本地执行同样的步骤：
+
+```bash
+pnpm --filter @veya/desktop build
+pnpm exec vpx apps/desktop/build/package-macos.ts
+pnpm exec vpx apps/desktop/build/verify-macos.ts
+```
+
+受限的 shell 无法挂载磁盘映像，本地打包可能跳过 dmg 并保留 zip；CI 必须有 dmg。
 
 ## 限制
 
 - 这个版本只支持 macOS；Windows 和 Linux 后续提供。
+- 仅支持 Apple Silicon（arm64）；Intel Mac 不受支持。
 - ad-hoc 签名，没有公证。Gatekeeper 需要上面的一次性操作。
-- 没有自动更新，没有发布到 npm 的包，也没有 Windows/Linux。
+- 没有自动更新，也没有发布到 npm 的包。
 - SDK 是可选的：没有它，每个页面都是黑盒 session，有轮廓、网络、console、截图和 CDP 操作。

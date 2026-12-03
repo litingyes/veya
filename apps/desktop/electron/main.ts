@@ -22,7 +22,9 @@ process.stdout.write(
 
 app.disableHardwareAcceleration();
 
-if (app.isPackaged) {
+if (process.env.VEYA_USER_DATA) {
+  app.setPath("userData", process.env.VEYA_USER_DATA);
+} else if (app.isPackaged) {
   app.setPath("userData", path.join(app.getPath("appData"), "Veya"));
 } else {
   app.setPath(

@@ -22,6 +22,8 @@ pnpm dev:demo             # the instrumented dashboard on 127.0.0.1:5173 (any or
 pnpm docs:dev             # the public docs on 127.0.0.1:5175
 pnpm docs:build           # static docs in docs/.vitepress/dist
 pnpm docs:preview         # serve the production docs build
+pnpm exec vpx apps/desktop/build/prepare-release.ts x.y.z  # bump the app and roll the changelog
+pnpm exec vpx apps/desktop/build/release-notes.ts          # write release/RELEASE_NOTES.md
 ```
 
 Vite+ owns the toolchain: one `vite.config.ts` holds `fmt`, `lint`, `staged`, `run` and
@@ -51,6 +53,18 @@ not optional: the pre-commit hook runs `vp staged`.
   not translated.
 - **Update the decision log with the code.** A deferred or changed decision belongs in
   `docs/decisions.md` in the same change.
+- **Changelog the user-visible change.** Add an entry to `docs/changelog.json` under
+  `unreleased` with `kind`, `en` and `zh` in the same change; the site renders both
+  languages from that one file. The `commit-msg` hook blocks a commit that stages
+  `apps/desktop/{src,electron}` or `packages/*/src` without it. Use `[skip changelog]` for
+  refactors, tests, docs, CI and build-only changes.
+- **One version, one tag.** `apps/desktop/package.json` holds the app version;
+  `docs/changelog.json` must have a dated release for it; the tag is `v<version>`. Use
+  `prepare-release.ts`, never hand-edit one without the other. `pnpm test` enforces the pair.
+- **The changelog is data.** `/changelog` and `/zh/changelog` render `docs/changelog.json`;
+  do not add separate English or Chinese changelog pages.
+- **The release runbook is `CONTRIBUTING.md`.** Follow it for version bumps, tagging and the
+  draft release review.
 
 ## Package boundaries
 

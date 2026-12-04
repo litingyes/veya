@@ -26,6 +26,8 @@ shasum -a 256 -c SHA256SUMS.txt
 
 之后应用可以正常启动。没有自动更新；安装新版本时替换应用即可。
 
+每个版本的变更记录在 [更新日志](/zh/changelog)。
+
 ## 首次启动
 
 Veya 启动 hub 和 `http://127.0.0.1:7317/mcp` 上的 MCP 端点，打开人类、Agent 和控制台窗口，并写入 `~/.veya/runtime.json`，让终端能找到它。
@@ -101,29 +103,6 @@ veya context         # 有预算的简报
 ## 卸载
 
 退出应用，删除 `Veya.app`，然后删除 CLI shim（控制台显示的目录里的 `veya`）、`~/.veya` 目录，以及 `~/.zshrc` 里 `# >>> veya cli >>>` 标记的块。`~/Library/Application Support/Veya` 下的应用数据也可以删除。
-
-## 发布一个版本
-
-`apps/desktop/package.json` 里是版本号，tag 必须与它一致。把 `"version"` 改成 `x.y.z`（不能带预发布后缀），提交后打 tag 并推送：
-
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-Release workflow 先在 Ubuntu 上运行 `pnpm check`，再在 macOS 上运行 `pnpm test:e2e`、构建应用、打包，并解压启动产物做验证，然后上传 `Veya-<version>-macos-arm64.zip`、对应 dmg 与 `SHA256SUMS.txt`，创建 draft GitHub Release。检查草稿后发布它。
-
-tag 与 `v<version>` 不一致、带预发布后缀、签名失败或打包后验证失败，都会在创建 release 之前终止。手动 `workflow_dispatch` 只上传 artifact，不创建 release。
-
-本地执行同样的步骤：
-
-```bash
-pnpm --filter @veya/desktop build
-pnpm exec vpx apps/desktop/build/package-macos.ts
-pnpm exec vpx apps/desktop/build/verify-macos.ts
-```
-
-受限的 shell 无法挂载磁盘映像，本地打包可能跳过 dmg 并保留 zip；CI 必须有 dmg。
 
 ## 限制
 

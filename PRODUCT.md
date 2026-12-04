@@ -60,4 +60,6 @@ Positioning:
 
 ## Status
 
-v0.1, pre-release. Not published. See `docs/decisions.md` for what is deferred and why.
+pre-1.0, pre-release. Not published. Release notes are in the
+[changelog](https://litingyes.github.io/veya/changelog); see `docs/decisions.md` for what
+is deferred and why.

@@ -119,30 +119,33 @@ pnpm docs:preview   # serve the production build
 
 `pnpm check` runs the English/Chinese parity test and the production docs build, so a
 missing translation or a dead link fails the check. `.github/workflows/docs.yml` builds
-and deploys the site to GitHub Pages on pushes to `release`; set the Pages source to
-GitHub Actions.
+and deploys the site to GitHub Pages when a GitHub Release is published; set the Pages
+source to GitHub Actions.
 
 ## Documentation
 
 - `docs/index.md` — the documentation home (English; Chinese at `docs/zh/index.md`)
 - `docs/guide/` — the user guide (English; Chinese under `docs/zh/guide/`)
+- `docs/changelog.json` — the bilingual changelog rendered at `/changelog` and `/zh/changelog`
 - `docs/rfc/0001-app-as-runtime.md` — why the app owns the runtime
 - `docs/protocol.md` — the wire protocol, checked against the schemas in tests
 - `docs/decisions.md` — the decision log, including what is deferred
 - `docs/roadmap.md` — M0 to M3
+- `CONTRIBUTING.md` — development, changelog and release process
 - `AGENTS.md` — how to work in this repository
 - `PRODUCT.md` — who this is for and what it deliberately does not do
 
 ## Status
 
-v0.1, pre-release, not published to npm. A macOS app (ad-hoc signed, not notarized) is
-built into `release/` and published as a draft GitHub Release by the release workflow. The
-loop is verified end to end: any page is a black-box session, an instrumented Vite + React
-app upgrades it in place with components and source locations, the hub joins evidence,
-signals name the planted defects, and `perform` runs an ordered click-and-expect list,
-stopping at the first unmet expectation with its step index. `veya_visual` compares the live page with a reference page in a hidden window:
-design tokens, computed CSS, geometry and optional text, with source locations and
-screenshots, and a failing `R009` in the brief. See
-`docs/decisions.md` for what is deferred.
+pre-1.0, pre-release, not published to npm. The changelog is at
+[the documentation site](https://litingyes.github.io/veya/changelog). A macOS app (ad-hoc
+signed, not notarized) is built into `release/` and published as a draft GitHub Release by
+the release workflow. The loop is verified end to end: any page is a black-box session, an
+instrumented Vite + React app upgrades it in place with components and source locations,
+the hub joins evidence, signals name the planted defects, and `perform` runs an ordered
+click-and-expect list, stopping at the first unmet expectation with its step index.
+`veya_visual` compares the live page with a reference page in a hidden window: design
+tokens, computed CSS, geometry and optional text, with source locations and screenshots,
+and a failing `R009` in the brief. See `docs/decisions.md` for what is deferred.
 
 Licensed under Apache-2.0.

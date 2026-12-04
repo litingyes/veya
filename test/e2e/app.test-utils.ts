@@ -26,11 +26,19 @@ async function resetLog(name: string) {
   return file;
 }
 
+const ansi =
+  // oxlint-disable-next-line eslint/no-control-regex
+  /[\u001B\u009B]\[[0-?]*[ -/]*[@-~]|\u001B\][^\u0007\u001B]*(?:\u0007|\u001B\\)/g;
+
+function plain(text: string) {
+  return text.replace(ansi, "");
+}
+
 async function tail(file: string, lines = 40) {
   try {
     const content = await readFile(file, "utf8");
 
-    return content.trim().split("\n").slice(-lines).join("\n");
+    return plain(content).trim().split("\n").slice(-lines).join("\n");
   } catch {
     return "(no output)";
   }
@@ -59,7 +67,7 @@ function waitForLine(file: string, marker: string, child?: ChildProcess) {
     watchFile(file, { interval: 50 }, () => {
       void (async () => {
         try {
-          const content = await readFile(file, "utf8");
+          const content = plain(await readFile(file, "utf8"));
 
           const line = content
             .split("\n")

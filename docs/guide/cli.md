@@ -48,6 +48,7 @@ pnpm exec vpx packages/cli/src/bin.ts status
 | `events`                       | Recent events; filter with `--type`, `--trace` and `--limit`.       |
 | `screenshot`                   | Print the artifact URL, or write a PNG with `--out`.                |
 | `perform --steps <file\|json>` | Run a verified click/expect flow; exit 1 when an expectation fails. |
+| `scenario --file <path>`       | Run a verified scenario document; exit 1 when a step fails.         |
 | `capabilities`                 | What this build can do, including signal requirements and limits.   |
 | `mcp`                          | Print the MCP client configuration for the running app.             |
 | `doctor`                       | Check the discovery file, health, version and sessions.             |
@@ -67,6 +68,15 @@ pnpm exec vpx packages/cli/src/bin.ts perform --steps \
 ```
 
 `perform` exits 1 on `ok: false` and prints the failing step, so a script can branch on it. A click that lands is not a behaviour that worked.
+
+A scenario file is the repeatable form of the same idea:
+
+```bash
+pnpm exec vpx packages/cli/src/bin.ts scenario --file flows/create-project.json
+pnpm exec vpx packages/cli/src/bin.ts scenario --file flows/create-project.json --json
+```
+
+The document is validated before the request: a malformed file exits 3 without touching the page. A valid document that does not verify exits 1 and prints the scenario step index, its kind and the missing checks. See [Scenarios](/guide/scenarios) for the document format.
 
 ## Exit codes
 

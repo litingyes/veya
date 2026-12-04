@@ -4,6 +4,8 @@ import {
   type EventEnvelope,
   type JsonValue,
   type PerformStep,
+  type ScenarioReport,
+  type ScenarioStep,
   type Signal,
   type Snapshot,
   type VisualReport,
@@ -54,6 +56,13 @@ export interface PerformInput extends SessionTarget {
   timeoutMs?: number;
 }
 
+export interface ScenarioInput extends SessionTarget {
+  name: string;
+  description?: string;
+  timeoutMs?: number;
+  steps: ScenarioStep[];
+}
+
 export interface NavigateInput extends SessionTarget {
   url: string;
 }
@@ -81,6 +90,7 @@ export interface VeyaOperations {
     input: ScreenshotInput,
   ): Promise<{ artifactId: string; url: string }>;
   perform(input: PerformInput): Promise<ActionResult>;
+  scenario(input: ScenarioInput): Promise<ScenarioReport>;
   navigate(input: NavigateInput): Promise<ActionResult>;
   visual(input: VisualInput): Promise<VisualReport>;
 }

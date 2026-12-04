@@ -1,14 +1,39 @@
 import { createServer, type Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { scenarioSchema } from "@veya/protocol";
 import { CliError, createClient } from "./client.ts";
 
 let server: Server;
 let base = "";
 let contextQuery = "";
+let scenarioBody = "";
 
 beforeAll(async () => {
-  server = createServer((request, response) => {
+  server = createServer(async (request, response) => {
     response.setHeader("content-type", "application/json");
+
+    if (request.url === "/v1/sessions/ses_1/scenario") {
+      const chunks: Buffer[] = [];
+
+      for await (const chunk of request) {
+        chunks.push(Buffer.from(chunk));
+      }
+
+      scenarioBody = Buffer.concat(chunks).toString("utf8");
+
+      response.end(
+        JSON.stringify({
+          ok: true,
+          name: "test",
+          sessionId: "ses_1",
+          startedAt: 1,
+          finishedAt: 2,
+          steps: [],
+        }),
+      );
+
+      return;
+    }
 
     if (request.url?.startsWith("/v1/sessions/ses_1/context")) {
       contextQuery = request.url;
@@ -64,6 +89,7 @@ beforeAll(async () => {
             outlineElements: 80,
             performSteps: 12,
             visualTargets: 4,
+            scenarioSteps: 24,
           },
         }),
       );
@@ -122,6 +148,34 @@ describe("cli client", () => {
     expect(contextQuery).toBe(
       "/v1/sessions/ses_1/context?since=ctx_7&maxBytes=2048",
     );
+  });
+
+  it("posts a scenario document and returns the report", async () => {
+    const client = createClient(base);
+
+    const scenario = scenarioSchema.parse({
+      name: "test",
+      steps: [
+        { kind: "click", target: "project.create" },
+        { kind: "expect", expect: { events: ["state.changed"] } },
+      ],
+    });
+
+    const report = await client.scenario("ses_1", scenario);
+
+    expect(report).toMatchObject({
+      ok: true,
+      name: "test",
+      sessionId: "ses_1",
+    });
+
+    expect(JSON.parse(scenarioBody)).toMatchObject({
+      name: "test",
+      steps: [
+        { kind: "click", target: "project.create" },
+        { kind: "expect", expect: { events: ["state.changed"] } },
+      ],
+    });
   });
 
   it("surfaces an HTTP error with its message", async () => {

@@ -30,7 +30,7 @@
 
 - [x] Visual comparison against a reference page, with tokens and computed CSS.
 - Task-simulated UX review, recorded as evidence rather than a score.
-- Scenario DSL that compiles to the protocol's commands.
+- [x] Scenario DSL that compiles to the protocol's commands.
 
 ## M3 — Exploration
 

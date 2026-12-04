@@ -51,7 +51,7 @@ Veya 应用会打开三个可见窗口：
 
 ## 应该在哪里操作
 
-- 用 [MCP 工具](/zh/guide/mcp)检查、追踪、评估、与参考页面比较、截图、执行和导航。不传 `sessionId` 时默认操作最新的 Agent session，所以导航不会动人类窗口。
+- 用 [MCP 工具](/zh/guide/mcp)检查、追踪、评估、与参考页面比较、截图、执行、运行场景和导航。不传 `sessionId` 时默认操作最新的 Agent session，所以导航不会动人类窗口。
 - 客户端不支持 MCP 时，用 HTTP command 端点：
 
 ```bash

@@ -1,18 +1,15 @@
 import {
   PROTOCOL_VERSION,
-  type ActionResult,
   type EventEnvelope,
-  type Expectation,
   type JsonObject,
   type Session,
 } from "@veya/protocol";
 import { compileContext } from "@veya/context";
 import { evaluateSignals } from "@veya/signals";
-import { executeCommand } from "./command/command.ts";
-import { evaluateExpectation } from "./command/expect.ts";
+import { createCommandRunner } from "./command/runner.ts";
 import { type HubOptions } from "./config.ts";
 import { createStore } from "./evidence/store.ts";
-import { filterEvents, scopedEvents } from "./events/query.ts";
+import { filterEvents } from "./events/query.ts";
 import { createServers } from "./http/server.ts";
 import { openStream } from "./http/stream.ts";
 import { createHistory } from "./context/history.ts";
@@ -26,6 +23,7 @@ import { type HubServices } from "./services.ts";
 import { buildCapabilities } from "./capabilities.ts";
 import { buildSurvey } from "./survey.ts";
 import { createVisualService } from "./visual/service.ts";
+import { createScenarioService } from "./scenario/service.ts";
 import path from "node:path";
 
 export function createHub(options: HubOptions = {}) {
@@ -81,71 +79,35 @@ export function createHub(options: HubOptions = {}) {
     return event;
   };
 
-  const waitForExpectation = (
-    record: SessionRecord,
-    scope: { traceId: string; fromIndex: number },
-    expect: Expectation,
-    timeoutMs: number,
-  ) =>
-    new Promise<{ events: EventEnvelope[]; missing: string[] }>((resolve) => {
-      let unsubscribe: (() => void) | null = null;
-      let timer: ReturnType<typeof setTimeout> | null = null;
-      let done = false;
+  const nextArtifact = () => {
+    artifactSeq += 1;
 
-      const finish = () => {
-        if (done) {
-          return;
-        }
+    return `shot_${artifactSeq}`;
+  };
 
-        done = true;
-
-        if (timer) {
-          clearTimeout(timer);
-        }
-
-        unsubscribe?.();
-
-        const events = scopedEvents(record, scope);
-
-        const { missing } = evaluateExpectation({
-          events,
-          state: record.snapshot?.state ?? {},
-          expect,
-        });
-
-        resolve({ events, missing });
-      };
-
-      const check = () => {
-        const { missing } = evaluateExpectation({
-          events: scopedEvents(record, scope),
-          state: record.snapshot?.state ?? {},
-          expect,
-        });
-
-        if (missing.length === 0) {
-          finish();
-        }
-      };
-
-      timer = setTimeout(finish, timeoutMs);
-
-      unsubscribe = onUpdate(check);
-
-      check();
-    });
+  const runCommand = createCommandRunner({
+    registry,
+    channels,
+    hostFor: hostOf,
+    store,
+    nextArtifact,
+    onUpdate,
+  });
 
   const visual = createVisualService({
     record: (id) => registry.get(id),
     hostFor: hostOf,
     store,
-    nextArtifact: () => {
-      artifactSeq += 1;
-
-      return `shot_${artifactSeq}`;
-    },
+    nextArtifact,
     now,
     notify,
+  });
+
+  const scenario = createScenarioService({
+    record: (id) => registry.get(id),
+    command: runCommand,
+    onUpdate,
+    now,
   });
 
   const ensureHistory = (id: string) => {
@@ -266,9 +228,7 @@ export function createHub(options: HubOptions = {}) {
           probes.overflow &&
           probes.overflow.scrollWidth > probes.overflow.innerWidth + 1
         ) {
-          artifactSeq += 1;
-
-          const artifactId = `shot_${artifactSeq}`;
+          const artifactId = nextArtifact();
 
           await store.writeArtifact(artifactId, await host.screenshot());
 
@@ -285,106 +245,8 @@ export function createHub(options: HubOptions = {}) {
         ...(record.visual ? { visual: record.visual } : {}),
       });
     },
-    command: async (id, command) => {
-      const record = registry.get(id);
-
-      if (!record) {
-        throw new Error(`No session ${id}`);
-      }
-
-      const host = hostOf(record.session);
-
-      if (
-        command.kind === "perform" &&
-        !record.session.channel.status.runtime &&
-        command.steps?.some(
-          (step) =>
-            step.kind === "expect" &&
-            Object.keys(step.expect.state ?? {}).length > 0,
-        )
-      ) {
-        return {
-          ok: false,
-          action: command,
-          observed: [],
-          stateChanges: [],
-          error: {
-            code: "unsupported_without_runtime",
-            message:
-              "State expectations need the Veya runtime; this page has black-box evidence only.",
-          },
-        };
-      }
-
-      const result: ActionResult = await executeCommand({
-        command,
-        mark: () => record.events.length,
-        click: async (target) => {
-          const channel = channels.get(id);
-
-          const fromRuntime = channel ? await channel.click(target) : null;
-
-          if (fromRuntime) {
-            return fromRuntime;
-          }
-
-          const selectorLike =
-            target.startsWith("[") ||
-            target.startsWith("#") ||
-            target.startsWith(".") ||
-            target.startsWith("*") ||
-            /[\s>+~:=]/u.test(target);
-
-          const selectors = selectorLike
-            ? [target]
-            : [`[data-veya-id="${target.replace(/"/gu, '\\"')}"]`, target];
-
-          if (!host) {
-            return null;
-          }
-
-          const clickFirst = (index: number): Promise<string | null> => {
-            const selector = selectors[index];
-
-            if (!selector) {
-              return Promise.resolve(null);
-            }
-
-            return host
-              .click(selector)
-              .then((traceId) =>
-                traceId !== null ? traceId : clickFirst(index + 1),
-              );
-          };
-
-          return clickFirst(0);
-        },
-        capture: async () => {
-          if (!host) {
-            throw new Error("This hub has no window to capture");
-          }
-
-          artifactSeq += 1;
-
-          const artifactId = `shot_${artifactSeq}`;
-
-          await store.writeArtifact(artifactId, await host.screenshot());
-
-          return artifactId;
-        },
-        wait: (scope, expect, timeoutMs) =>
-          waitForExpectation(record, scope, expect, timeoutMs),
-        ...(host
-          ? {
-              navigate: (url: string) => host.navigate(url),
-              resize: (width: number, height: number) =>
-                host.resize(width, height),
-            }
-          : {}),
-      });
-
-      return result;
-    },
+    command: runCommand,
+    scenario,
     visual,
     artifact: (id) => store.artifactPath(id),
     stream: (id, res) => {

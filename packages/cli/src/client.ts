@@ -4,6 +4,8 @@ import {
   type ActionResult,
   type ContextDocument,
   type EventEnvelope,
+  type Scenario,
+  type ScenarioReport,
   type Signal,
   type Snapshot,
 } from "@veya/protocol";
@@ -55,6 +57,7 @@ export interface VeyaClient {
   ): Promise<EventEnvelope[]>;
   trace(id: string, traceId: string): Promise<EventEnvelope[]>;
   command(id: string, command: unknown): Promise<ActionResult>;
+  scenario(id: string, scenario: Scenario): Promise<ScenarioReport>;
   artifact(id: string): Promise<Uint8Array>;
 }
 
@@ -198,6 +201,8 @@ export function createClient(hubUrl: string) {
 
       return body;
     },
+    scenario: async (id, scenario) =>
+      post(`/v1/sessions/${encodeURIComponent(id)}/scenario`, scenario),
     artifact: async (id) => {
       const response = await fetch(
         `${base}/v1/artifacts/${encodeURIComponent(id)}`,

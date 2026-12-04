@@ -211,7 +211,7 @@ async function call(name: string, args: Record<string, unknown> = {}) {
 }
 
 describe("veya mcp tools", () => {
-  it("lists the thirteen tools an agent gets", async () => {
+  it("lists the fourteen tools an agent gets", async () => {
     const tools = await client.listTools();
 
     expect(tools.tools.map((tool) => tool.name).toSorted()).toEqual([
@@ -221,6 +221,7 @@ describe("veya mcp tools", () => {
       "veya_inspect",
       "veya_navigate",
       "veya_perform",
+      "veya_scenario",
       "veya_screenshot",
       "veya_sessions",
       "veya_signals",
@@ -236,6 +237,12 @@ describe("veya mcp tools", () => {
     expect(perform?.inputSchema.properties).toHaveProperty("steps");
     expect(perform?.inputSchema.properties).not.toHaveProperty("target");
 
+    const scenario = tools.tools.find((tool) => tool.name === "veya_scenario");
+
+    expect(scenario?.inputSchema.required).toEqual(["name", "steps"]);
+    expect(scenario?.inputSchema.properties).toHaveProperty("steps");
+    expect(scenario?.inputSchema.properties).toHaveProperty("timeoutMs");
+
     const visual = tools.tools.find((tool) => tool.name === "veya_visual");
 
     expect(visual?.inputSchema.required).toEqual(["reference", "targets"]);
@@ -246,8 +253,9 @@ describe("veya mcp tools", () => {
     const capabilities = await call("veya_capabilities");
 
     expect(capabilities.protocol).toBe("0.1");
-    expect(capabilities.tools).toHaveLength(13);
+    expect(capabilities.tools).toHaveLength(14);
     expect(capabilities.channels.runtime).toBe("optional");
+    expect(capabilities.limits.scenarioSteps).toBe(24);
 
     const survey = await call("veya_survey");
 
@@ -425,6 +433,44 @@ describe("veya mcp tools", () => {
     expect(result.error.stepIndex).toBe(1);
     expect(result.error.missing).toEqual(["event:signal.raised"]);
     expect(result.steps).toHaveLength(2);
+  });
+
+  it("runs a scenario through the tool surface", async () => {
+    const report = await call("veya_scenario", {
+      sessionId: "ses_mcp",
+      name: "count a project",
+      timeoutMs: 1_000,
+      steps: [
+        { kind: "click", target: "#create" },
+        {
+          kind: "expect",
+          expect: {
+            events: ["state.changed"],
+            state: { "dashboard.projectCount": 1 },
+          },
+        },
+      ],
+    });
+
+    expect(report.ok).toBe(true);
+    expect(report.steps).toHaveLength(2);
+
+    expect(report.steps.map((step: { kind: string }) => step.kind)).toEqual([
+      "click",
+      "expect",
+    ]);
+
+    expect(report.error).toBeUndefined();
+
+    const rejected = await client.callTool({
+      name: "veya_scenario",
+      arguments: {
+        name: "unverified",
+        steps: [{ kind: "click", target: "#create" }],
+      },
+    });
+
+    expect(rejected.isError).toBe(true);
   });
 
   it("rejects a step list that does not start with a click", async () => {

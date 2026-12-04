@@ -25,5 +25,6 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   { name: "veya_visual", title: "Compare reference", requires: "page" },
   { name: "veya_screenshot", title: "Capture the page", requires: "page" },
   { name: "veya_perform", title: "Perform a flow", requires: "page" },
+  { name: "veya_scenario", title: "Run a scenario", requires: "page" },
   { name: "veya_navigate", title: "Navigate", requires: "page" },
 ];

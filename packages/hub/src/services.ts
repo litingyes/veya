@@ -9,6 +9,8 @@ import {
   type OutlineNode,
   type Session,
   type Signal,
+  type Scenario,
+  type ScenarioReport,
   type Viewport,
   type VisualReport,
   type VisualRequest,
@@ -85,6 +87,7 @@ export interface HubServices {
     probe?: { width: number; height: number },
   ): Promise<Signal[]>;
   command(id: string, command: Command): Promise<ActionResult>;
+  scenario(id: string, scenario: Scenario): Promise<ScenarioReport>;
   visual(id: string, request: VisualRequest): Promise<VisualReport>;
   artifact(id: string): string;
   stream(id: string, res: ServerResponse): void;

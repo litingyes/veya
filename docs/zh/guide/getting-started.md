@@ -156,6 +156,8 @@ veya:ready {"hub":"http://127.0.0.1:7317","mcp":"http://127.0.0.1:7317/mcp"}
 
 `veya_perform` 按顺序执行步骤，只有全部期望成立才返回 `ok: true`。第一个失败的期望会停止列表，并返回它的 `stepIndex` 和未满足的 `missing`。点击生效不等于行为正确。
 
+同一套流程需要重复运行时，把它保存成 scenario：MCP 用 `veya_scenario`，终端用 `veya scenario --file`。见[场景](/zh/guide/scenarios)。
+
 ## 命令
 
 | 命令              | 作用                                                   |

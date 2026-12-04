@@ -16,5 +16,6 @@ export interface CapabilityManifest {
     outlineElements: number;
     performSteps: number;
     visualTargets: number;
+    scenarioSteps: number;
   };
 }

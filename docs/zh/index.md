@@ -29,8 +29,12 @@ features:
     details: 在同一 viewport 下把活页面与参考构建比较：设计 tokens、computed CSS、几何和可选文本，带源码位置和截图。它是数值比较，不是像素评分。
     link: /zh/guide/mcp
     linkText: 比较页面
+  - title: 可验证的场景
+    details: 把流程保存成 JSON 场景——navigate、resize、click/expect 和 screenshot。它编译成协议命令，在第一次验证失败时停止，并返回逐步 trace id 和截图。
+    link: /zh/guide/scenarios
+    linkText: 运行场景
   - title: 面向 Agent 的 MCP
-    details: 在 127.0.0.1:7317/mcp 上通过 Streamable HTTP 提供十一个工具。任何 MCP 客户端都能读取带预算的简报、检查、追踪、评估、比较并操作正在运行的应用。
+    details: 在 127.0.0.1:7317/mcp 上通过 Streamable HTTP 提供十四个工具。任何 MCP 客户端都能读取带预算的简报、检查、追踪、评估、比较、运行场景并操作正在运行的应用。
     link: /zh/guide/mcp
     linkText: 连接 Agent
 ---

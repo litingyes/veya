@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { createServer, type Server } from "node:http";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
@@ -52,6 +52,8 @@ let context: {
 
 let survey: { counts: { controls: number }; notes: string[] };
 let performed: CliResult;
+let scenario: { ok: boolean; steps: Array<{ kind: string; ok: boolean }> };
+let failedScenario: { code: number; stdout: string; stderr: string };
 let shotOutput = "";
 
 beforeAll(async () => {
@@ -108,6 +110,50 @@ beforeAll(async () => {
   ]);
 
   shotOutput = await cli(["screenshot", "--out", shotPath]);
+
+  const scenarioPath = path.join(
+    workspaceRoot(),
+    ".veya",
+    "e2e",
+    "cli-scenario.json",
+  );
+
+  const failedPath = path.join(
+    workspaceRoot(),
+    ".veya",
+    "e2e",
+    "cli-scenario-failed.json",
+  );
+
+  await writeFile(
+    scenarioPath,
+    JSON.stringify({
+      name: "load data",
+      timeoutMs: 4_000,
+      steps: [
+        { kind: "click", target: "#load" },
+        { kind: "expect", expect: { events: ["network.request.completed"] } },
+      ],
+    }),
+    "utf8",
+  );
+
+  await writeFile(
+    failedPath,
+    JSON.stringify({
+      name: "never raises",
+      timeoutMs: 1_000,
+      steps: [
+        { kind: "click", target: "#load" },
+        { kind: "expect", expect: { events: ["signal.raised"] } },
+      ],
+    }),
+    "utf8",
+  );
+
+  scenario = await jsonCli(["scenario", "--file", scenarioPath]);
+
+  failedScenario = await cliFailure(["scenario", "--file", failedPath]);
 });
 
 afterAll(async () => {
@@ -133,6 +179,36 @@ async function cli(args: string[]) {
 
 async function jsonCli(args: string[]) {
   return JSON.parse(await cli([...args, "--json"]));
+}
+
+async function cliFailure(args: string[]) {
+  try {
+    await exec(
+      path.join(workspaceRoot(), "node_modules/.bin/vpx"),
+      ["packages/cli/src/bin.ts", ...args, "--runtime-file", runtimeFile],
+      {
+        cwd: workspaceRoot(),
+        maxBuffer: 4 * 1024 * 1024,
+      },
+    );
+
+    return { code: 0, stdout: "", stderr: "" };
+  } catch (error) {
+    const failure =
+      typeof error === "object" && error !== null
+        ? Object.fromEntries(Object.entries(error))
+        : {};
+
+    const code = failure.code;
+    const stdout = failure.stdout;
+    const stderr = failure.stderr;
+
+    return {
+      code: typeof code === "number" ? code : 1,
+      stdout: typeof stdout === "string" ? stdout : "",
+      stderr: typeof stderr === "string" ? stderr : "",
+    };
+  }
 }
 
 describe("veya cli", () => {
@@ -169,5 +245,17 @@ describe("veya cli", () => {
     expect((await readFile(shotPath)).byteLength).toBeGreaterThan(0);
 
     expect((await stat(shotPath)).size).toBeGreaterThan(0);
+  });
+
+  it("runs a scenario file", () => {
+    expect(scenario.ok).toBe(true);
+    expect(scenario.steps).toHaveLength(2);
+    expect(scenario.steps[1]?.kind).toBe("expect");
+  });
+
+  it("exits 1 when a scenario does not verify", () => {
+    expect(failedScenario.code).toBe(1);
+    expect(failedScenario.stdout).toContain("step 1 (expect)");
+    expect(failedScenario.stdout).toContain("event:signal.raised");
   });
 });

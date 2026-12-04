@@ -1,6 +1,6 @@
 ---
 title: MCP for agents
-description: Connect an MCP client to the running app and use the thirteen Veya tools.
+description: Connect an MCP client to the running app and use the fourteen Veya tools.
 ---
 
 # MCP for agents
@@ -51,6 +51,7 @@ Call `veya_sessions` first when you need to choose a session explicitly. Each se
 | `veya_visual`       | `sessionId?`, `reference`, `targets`, `viewport?`, `waitFor?`, `timeoutMs?`, `tolerancePx?` | A reference comparison: token and computed-style differences, geometry, optional text, source locations and screenshot artefacts.               |
 | `veya_screenshot`   | `sessionId?`, `fullPage?`                                                                   | `{ artifactId, url }` for a PNG of the window that owns the session.                                                                            |
 | `veya_perform`      | `sessionId?`, `steps`, `timeoutMs?`                                                         | An action result: `ok`, `action`, `traceId`, per-step outcomes, observed events, state changes and an error naming the failing step.            |
+| `veya_scenario`     | `sessionId?`, `name`, `description?`, `timeoutMs?`, `steps`                                 | A scenario report: `ok`, executed steps with scenario indexes, trace ids, screenshot artefacts and the first error.                             |
 | `veya_navigate`     | `sessionId?`, `url`                                                                         | An action result. The window that owns the session loads the URL; the default is the agent window.                                              |
 
 ### `veya_capabilities` and `veya_survey`
@@ -284,6 +285,33 @@ The list stops at the first unmet expectation or unresolved click; later steps d
 
 `target` is a semantic id such as `project.create` or a CSS selector such as `[data-veya-id="project.create"]`. The runtime clicks the semantic element in the window that owns the session first; the Electron host falls back to a CDP click. An expectation after a fallback click sees the events recorded after that click.
 
+### `veya_scenario`
+
+`veya_scenario` runs a saved, verified flow. It compiles the document to the protocol's commands — a click and its expectations become one `perform`; `navigate`, `resize` and `screenshot` map one-to-one — then executes them in order. Validation matches the CLI: every click needs an `expect` before the next click or capture.
+
+```json
+{
+  "tool": "veya_scenario",
+  "arguments": {
+    "name": "Create a project",
+    "timeoutMs": 5000,
+    "steps": [
+      { "kind": "navigate", "url": "http://127.0.0.1:5173/" },
+      { "kind": "click", "target": "project.create" },
+      {
+        "kind": "expect",
+        "expect": { "state": { "dashboard.dialogOpen": true } }
+      },
+      { "kind": "screenshot", "label": "dialog-open" }
+    ]
+  }
+}
+```
+
+The report has `ok`, the name and session, `startedAt`/`finishedAt`, the executed `steps` and the first `error`. A step carries its scenario `index`, `traceId` or `artifactId`, `missing` checks and an error. Execution stops at the first failure, so `steps` may be shorter than the document. `error.stepIndex` is the scenario index, not the compiled `perform` index.
+
+`navigate` waits for the page to report the load before the next step; a page that loads but never reports it ends with `navigate_timeout`. See [Scenarios](/guide/scenarios) for the full step and error reference.
+
 ### `veya_navigate`
 
 ```json
@@ -295,7 +323,7 @@ The list stops at the first unmet expectation or unresolved click; later steps d
 }
 ```
 
-This loads a URL in the window that owns the session and creates a new session. Without a `sessionId`, that is the agent window; the human window keeps its page.
+This loads a URL in the window that owns the session; the session survives the reload. Without a `sessionId`, that is the agent window; the human window keeps its page.
 
 ## HTTP surface
 
@@ -311,6 +339,7 @@ The MCP endpoint is the agent interface. The same hub also exposes its evidence 
 | `/v1/sessions/:id/traces/:traceId` | GET       | One trace, ordered by sequence.                                                   |
 | `/v1/sessions/:id/signals`         | GET, POST | Evaluate signals; POST accepts `{ "viewport": { "width": 390, "height": 844 } }`. |
 | `/v1/sessions/:id/commands`        | POST      | Run a command: `{ "command": { ... } }`.                                          |
+| `/v1/sessions/:id/scenario`        | POST      | Run a scenario document and return its report.                                    |
 | `/v1/sessions/:id/stream`          | GET       | Server-sent updates for a session.                                                |
 | `/v1/artifacts/:id`                | GET       | PNG artefacts such as screenshots.                                                |
 | `/mcp`                             | POST      | MCP Streamable HTTP.                                                              |
@@ -320,13 +349,16 @@ Commands have the same shape as the protocol: `navigate`, `click`, `resize`, `sc
 
 ## Errors
 
-| Code                  | Meaning                                                                                                     |
-| --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `expectation_timeout` | An expect step did not hold within `timeoutMs`; `stepIndex` and `missing` say where.                        |
-| `action_unavailable`  | The click target at `stepIndex` could not be found or clicked.                                              |
-| `steps_required`      | A perform command arrived without a steps list.                                                             |
-| `target_required`     | A click command needs a target.                                                                             |
-| `host_unavailable`    | The operation needs a window to own the session, for example navigate or screenshot, and this hub has none. |
+| Code                          | Meaning                                                                                                     |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `expectation_timeout`         | An expect step did not hold within `timeoutMs`; `stepIndex` and `missing` say where.                        |
+| `action_unavailable`          | The click target at `stepIndex` could not be found or clicked.                                              |
+| `unsupported_without_runtime` | A state expectation needs the runtime; a black-box page cannot report state.                                |
+| `navigate_timeout`            | A scenario navigation loaded but the page did not report it within `timeoutMs`.                             |
+| `command_failed`              | A scenario command threw, for example a failed screenshot capture.                                          |
+| `steps_required`              | A perform command arrived without a steps list.                                                             |
+| `target_required`             | A click command needs a target.                                                                             |
+| `host_unavailable`            | The operation needs a window to own the session, for example navigate or screenshot, and this hub has none. |
 
 A tool that needs a session and has none answers with a plain error: `No Veya session is connected. Open the app window first.`
 
@@ -337,6 +369,7 @@ A tool that needs a session and has none answers with a plain error: `No Veya se
 - Screenshots and viewport probes need the Electron host. A standalone hub can still serve sessions, events, snapshots and signals.
 - The default session is the newest agent session, else the newest session; pass `sessionId` to target the human window.
 - Context cursors are bounded to the last 32 snapshots per session; an older cursor returns a baseline.
+- A scenario holds at most 24 steps and 12 screenshots; a click group holds at most 12 steps.
 
 ## Next
 

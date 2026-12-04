@@ -48,6 +48,7 @@ pnpm exec vpx packages/cli/src/bin.ts status
 | `events`                       | 最近事件；用 `--type`、`--trace`、`--limit` 过滤。          |
 | `screenshot`                   | 打印产物 URL，或用 `--out` 写 PNG。                         |
 | `perform --steps <file\|json>` | 运行可验证的 click/expect 流程；期望失败时退出 1。          |
+| `scenario --file <path>`       | 运行已验证的 scenario 文档；步骤失败时退出 1。              |
 | `capabilities`                 | 这个构建能做什么，包括信号要求和限制。                      |
 | `mcp`                          | 打印当前应用的 MCP 客户端配置。                             |
 | `doctor`                       | 检查发现文件、健康、版本和 session。                        |
@@ -67,6 +68,15 @@ pnpm exec vpx packages/cli/src/bin.ts perform --steps \
 ```
 
 `perform` 在 `ok: false` 时退出 1，并打印失败步骤，脚本可以据此分支。点击生效不等于行为正确。
+
+scenario 文件是同一思路的可重复形式：
+
+```bash
+pnpm exec vpx packages/cli/src/bin.ts scenario --file flows/create-project.json
+pnpm exec vpx packages/cli/src/bin.ts scenario --file flows/create-project.json --json
+```
+
+文档会在请求之前校验：格式错误的文件以退出码 3 失败，不会触碰页面。合法文档没有验证通过时退出 1，并打印 scenario 步骤下标、类型和缺失的检查。文档格式见[场景](/zh/guide/scenarios)。
 
 ## 退出码
 

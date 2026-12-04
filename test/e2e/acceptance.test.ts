@@ -43,6 +43,28 @@ interface VisualReportRow {
   error?: { code: string; message: string };
 }
 
+interface ScenarioReportRow {
+  ok: boolean;
+  name: string;
+  sessionId: string;
+  steps: Array<{
+    index: number;
+    kind: string;
+    ok: boolean;
+    traceId?: string;
+    artifactId?: string;
+    label?: string;
+    missing?: string[];
+    error?: { code: string; message: string };
+  }>;
+  error?: {
+    code: string;
+    message: string;
+    stepIndex?: number;
+    missing?: string[];
+  };
+}
+
 let demo: Awaited<ReturnType<typeof startDemo>>;
 let app: Awaited<ReturnType<typeof startApp>>;
 let ready: Ready;
@@ -115,6 +137,18 @@ async function visualFor(id: string, request: unknown) {
   });
 
   const report: VisualReportRow = JSON.parse(JSON.stringify(payload));
+
+  return report;
+}
+
+async function scenarioFor(id: string, document: unknown) {
+  const payload = await hubJson(ready.hub, `/v1/sessions/${id}/scenario`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(document),
+  });
+
+  const report: ScenarioReportRow = JSON.parse(JSON.stringify(payload));
 
   return report;
 }
@@ -494,5 +528,108 @@ describe("veya acceptance", () => {
     expect(matched.ok).toBe(true);
     expect(matched.mismatches).toBe(0);
     expect(matched.targets[0]?.status).toBe("match");
+  });
+
+  it("runs a verified scenario and stops at the first failure", async () => {
+    const report = await scenarioFor(agentSessionId, {
+      name: "create a project",
+      timeoutMs: 5_000,
+      steps: [
+        { kind: "navigate", url: "http://127.0.0.1:5173/" },
+        { kind: "resize", width: 1_280, height: 800 },
+        { kind: "click", target: "project.create" },
+        {
+          kind: "expect",
+          expect: { state: { "dashboard.dialogOpen": true } },
+        },
+        { kind: "screenshot", label: "dialog-open" },
+        { kind: "click", target: "dialog.cancel" },
+        {
+          kind: "expect",
+          expect: {
+            events: ["state.changed"],
+            state: { "dashboard.dialogOpen": false },
+          },
+        },
+      ],
+    });
+
+    expect(report.ok).toBe(true);
+    expect(report.name).toBe("create a project");
+    expect(report.sessionId).toBe(agentSessionId);
+
+    expect(report.steps.map((step) => step.kind)).toEqual([
+      "navigate",
+      "resize",
+      "click",
+      "expect",
+      "screenshot",
+      "click",
+      "expect",
+    ]);
+
+    expect(report.steps.every((step) => step.ok)).toBe(true);
+    expect(report.steps[2]?.traceId).toBeTruthy();
+
+    const screenshot = report.steps.find((step) => step.kind === "screenshot");
+
+    expect(screenshot?.label).toBe("dialog-open");
+    expect(screenshot?.artifactId).toBeTruthy();
+
+    const artifact = await fetch(
+      `${ready.hub}/v1/artifacts/${screenshot?.artifactId}`,
+    );
+
+    expect(artifact.status).toBe(200);
+    expect(artifact.headers.get("content-type")).toBe("image/png");
+
+    expect((await artifact.arrayBuffer()).byteLength).toBeGreaterThan(0);
+
+    const failed = await scenarioFor(agentSessionId, {
+      name: "wrong count",
+      timeoutMs: 1_000,
+      steps: [
+        { kind: "click", target: "project.create" },
+        {
+          kind: "expect",
+          expect: { state: { "dashboard.dialogOpen": true } },
+        },
+        {
+          kind: "expect",
+          expect: { state: { "dashboard.projectCount": 99 } },
+        },
+        { kind: "click", target: "dialog.cancel" },
+        {
+          kind: "expect",
+          expect: { state: { "dashboard.dialogOpen": false } },
+        },
+      ],
+    });
+
+    expect(failed.ok).toBe(false);
+    expect(failed.steps).toHaveLength(3);
+    expect(failed.steps[2]?.ok).toBe(false);
+    expect(failed.steps[2]?.missing).toEqual(["state:dashboard.projectCount"]);
+
+    expect(failed.error).toMatchObject({
+      code: "expectation_timeout",
+      stepIndex: 2,
+      missing: ["state:dashboard.projectCount"],
+    });
+
+    const recovered = await scenarioFor(agentSessionId, {
+      name: "close the dialog",
+      timeoutMs: 2_000,
+      steps: [
+        { kind: "click", target: "dialog.cancel" },
+        {
+          kind: "expect",
+          expect: { state: { "dashboard.dialogOpen": false } },
+        },
+      ],
+    });
+
+    expect(recovered.ok).toBe(true);
+    expect(recovered.steps).toHaveLength(2);
   });
 });

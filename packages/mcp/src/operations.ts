@@ -1,4 +1,8 @@
-import { type ComponentNode, visualRequestSchema } from "@veya/protocol";
+import {
+  type ComponentNode,
+  scenarioSchema,
+  visualRequestSchema,
+} from "@veya/protocol";
 import { readState, type HubServices } from "@veya/hub";
 import { TOOL_MANIFEST } from "./manifest.ts";
 import { type SessionTarget, type VeyaOperations } from "./ops.ts";
@@ -124,6 +128,18 @@ export function createHubOperations(options: {
         steps: input.steps,
         ...(input.timeoutMs ? { timeoutMs: input.timeoutMs } : {}),
       }),
+    scenario: async (input) =>
+      services.scenario(
+        requiredSession(services, input.sessionId),
+        scenarioSchema.parse({
+          name: input.name,
+          ...(input.description ? { description: input.description } : {}),
+          ...(input.timeoutMs !== undefined
+            ? { timeoutMs: input.timeoutMs }
+            : {}),
+          steps: input.steps,
+        }),
+      ),
     navigate: async (input) =>
       services.command(requiredSession(services, input.sessionId), {
         kind: "navigate",

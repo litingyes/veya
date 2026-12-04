@@ -158,6 +158,8 @@ Perform a click and verify the result by product behaviour:
 
 `veya_perform` runs the steps in order and answers `ok: true` only when every expectation held. The first failing expectation stops the list and reports its `stepIndex` and `missing` checks. A click that lands is not a behaviour that worked.
 
+Save the same flow as a scenario when it should be repeatable: `veya_scenario` takes the document over MCP, and `veya scenario --file` runs it from a terminal. See [Scenarios](/guide/scenarios).
+
 ## Commands
 
 | Command           | What it does                                                                        |

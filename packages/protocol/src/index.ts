@@ -31,3 +31,7 @@ export * from "./context.ts";
 export * from "./visual.ts";
 
 export * from "./visual-report.ts";
+
+export * from "./scenario/document.ts";
+
+export * from "./scenario/report.ts";

@@ -44,6 +44,21 @@ interface SignalRow {
   summary: string;
 }
 
+interface ScenarioRow {
+  ok: boolean;
+  steps: Array<{
+    index: number;
+    kind: string;
+    ok: boolean;
+    artifactId?: string;
+    error?: { code: string };
+  }>;
+  error?: {
+    code: string;
+    stepIndex?: number;
+  };
+}
+
 const page = `<!doctype html>
 <html lang="en">
   <head><meta charset="utf-8" /><title>Plain page</title></head>
@@ -137,6 +152,22 @@ async function command(body: unknown) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ command: body }),
   });
+}
+
+async function scenario(body: unknown) {
+  const payload = await hubJson(
+    ready.hub,
+    `/v1/sessions/${sessionId}/scenario`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    },
+  );
+
+  const report: ScenarioRow = JSON.parse(JSON.stringify(payload));
+
+  return report;
 }
 
 describe("black-box sessions", () => {
@@ -257,5 +288,59 @@ describe("black-box sessions", () => {
     expect(artifact.headers.get("content-type")).toBe("image/png");
 
     expect((await artifact.arrayBuffer()).byteLength).toBeGreaterThan(0);
+  });
+
+  it("runs a scenario on a black-box page and refuses state checks", async () => {
+    const report = await scenario({
+      name: "load data",
+      timeoutMs: 4_000,
+      steps: [
+        { kind: "navigate", url: "http://127.0.0.1:5198/" },
+        { kind: "resize", width: 1_024, height: 768 },
+        { kind: "click", target: "#load" },
+        { kind: "expect", expect: { events: ["network.request.completed"] } },
+        { kind: "screenshot", label: "loaded" },
+      ],
+    });
+
+    expect(report.ok).toBe(true);
+
+    expect(report.steps.map((step) => step.kind)).toEqual([
+      "navigate",
+      "resize",
+      "click",
+      "expect",
+      "screenshot",
+    ]);
+
+    const shot = report.steps.find((step) => step.kind === "screenshot");
+
+    expect(shot?.artifactId).toBeTruthy();
+
+    const artifact = await fetch(
+      `${ready.hub}/v1/artifacts/${shot?.artifactId}`,
+    );
+
+    expect(artifact.status).toBe(200);
+    expect(artifact.headers.get("content-type")).toBe("image/png");
+
+    const refused = await scenario({
+      name: "state on black-box",
+      timeoutMs: 1_000,
+      steps: [
+        { kind: "click", target: "#load" },
+        { kind: "expect", expect: { state: { "dashboard.open": true } } },
+      ],
+    });
+
+    expect(refused.ok).toBe(false);
+    expect(refused.steps).toHaveLength(1);
+    expect(refused.steps[0]?.index).toBe(1);
+    expect(refused.steps[0]?.error?.code).toBe("unsupported_without_runtime");
+
+    expect(refused.error).toMatchObject({
+      code: "unsupported_without_runtime",
+      stepIndex: 1,
+    });
   });
 });

@@ -130,6 +130,19 @@ Read `error.code`, `error.stepIndex` and `error.missing`:
 
 A successful click is not a successful behaviour. If the expected state is wrong, fix that step before assuming the product is broken.
 
+## A scenario does not verify
+
+The report carries `ok`, the executed steps and the first `error`. Read `error.code`, `error.stepIndex` and `missing`:
+
+- `expectation_timeout` — the step at `stepIndex` did not see its events or state within `timeoutMs`. `stepIndex` is the scenario index, not the compiled `perform` index; later steps did not run.
+- `action_unavailable` — the click target was not found or could not be clicked. Check the `data-veya-id` or selector.
+- `unsupported_without_runtime` — a state expectation on a black-box page. Use an `events` expectation, or run the scenario against an instrumented build.
+- `navigate_timeout` — the page loaded but never reported navigation. Check that the URL is served and retry; the recorder reports the load.
+- `host_unavailable` — `navigate`, `resize` or `screenshot` needs a window; a standalone hub has none.
+- `command_failed` — the command threw, for example a screenshot capture with DevTools open.
+
+A document that fails validation is a 400 from the hub and exit 3 from the CLI; it never runs. A valid document that does not verify exits 1 and prints the failing step.
+
 ## Signals are all passing
 
 A pass can mean the rule had no evidence to inspect.

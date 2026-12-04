@@ -153,6 +153,14 @@ cursor 是不透明的、session 作用域的。它指向有界历史中的一�
 
 命令结果报告 `ok`、action、最后一次点击产生的 `traceId`、验证时观察到的事件、其中的状态变化、逐步结果、证据产物，以及带稳定 `code` 和失败 `stepIndex` 的错误。只有全部期望成立，`perform` 才返回 `ok: true`；点击生效不等于产品行为正确。`timeoutMs` 是每个 expect 步骤的等待预算，不是整张列表的预算。
 
+## 场景
+
+场景是 `POST /v1/sessions/:id/scenario` 接受的命名文档，不是新的 wire 消息。它包含 `navigate`、`resize`、`click`、`expect` 和 `screenshot` 步骤。hub 把它编译成上面的命令——一次 click 及其 expect 变成一个 `perform`，其他步骤一一对应——然后在一个 session 上按序执行编译结果。
+
+每个 click 都必须在下一个 click，或下一个 `navigate`、`resize`、`screenshot` 之前，至少有一个 `expect`；`expect` 只出现在这样的组合里。一个组合最多 12 步，整份文档最多 24 步和 12 张截图。`timeoutMs` 为 1–60 秒（默认 10），是每个 expect 以及导航就绪等待的预算。`navigate` 之后，执行器会等新的 `session.hello`、`navigation.committed` 事件或一份新 snapshot 再继续；都没有时报告 `navigate_timeout`。
+
+报告包含 `ok`、名称与 session、`startedAt`/`finishedAt`、已执行的步骤（`index`、`kind`、`ok`、`traceId`、`artifactId`、`label`、`missing`、`error`），以及带场景 `stepIndex` 的第一个 `error`。执行在第一次失败时停止，所以后面的步骤不存在。报告不是事件，不新增事件类型，也不存入 session；`traceId` 和 `artifactId` 是证据句柄。
+
 ## 视觉比较
 
 桌面应用保持一个隐藏的参考窗口。`POST /v1/sessions/:id/visual` 在该窗口中加载参考页面，并在同一 viewport 下与活页面比较。参考窗口有自己的内存 profile，从不注册 session：preload 把它标记为 `reference`，运行时在该窗口中保持惰性。

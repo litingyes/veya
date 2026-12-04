@@ -7,7 +7,7 @@ export const PERFORM_LIMITS = {
   maxTimeoutMs: 60_000,
 } as const;
 
-const expectationSchema = z.object({
+export const expectationSchema = z.object({
   events: z.array(z.string().min(1)).optional(),
   state: jsonObjectSchema.optional(),
 });

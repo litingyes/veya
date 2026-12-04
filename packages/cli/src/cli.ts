@@ -18,6 +18,7 @@ Commands:
   events [--type] [--trace]       recorded events
   screenshot [--out file]         capture the page
   perform --steps <file|json>     verified click/expect flow
+  scenario --file <path>          run a verified scenario document
   capabilities                    what this Veya can do
   mcp                             MCP client configuration
   doctor                          check the app and discovery file

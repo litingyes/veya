@@ -3,6 +3,7 @@ import { type IncomingMessage, type ServerResponse } from "node:http";
 import {
   CONTEXT_BUDGET,
   commandSchema,
+  scenarioSchema,
   visualRequestSchema,
 } from "@veya/protocol";
 import { type FallbackHandler } from "../config.ts";
@@ -230,6 +231,24 @@ export async function handleRequest(
         res,
         400,
         error instanceof Error ? error.message : "Invalid visual request",
+      );
+    }
+
+    return;
+  }
+
+  if (segments[3] === "scenario" && method === "POST") {
+    const body = await readJson(req);
+
+    try {
+      const scenario = scenarioSchema.parse(body);
+
+      sendJson(res, 200, await services.scenario(id, scenario));
+    } catch (error) {
+      fail(
+        res,
+        400,
+        error instanceof Error ? error.message : "Invalid scenario",
       );
     }
 

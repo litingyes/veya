@@ -68,19 +68,19 @@ not optional: the pre-commit hook runs `vp staged`.
 
 ## Package boundaries
 
-| Package             | Owns                                                           | Must not                                  |
-| ------------------- | -------------------------------------------------------------- | ----------------------------------------- |
-| `@veya/protocol`    | schemas, types, constants                                      | import any other `@veya/*`                |
-| `@veya/runtime`     | page sensors, state, transport                                 | import React or Electron                  |
-| `@veya/react`       | React bindings                                                 | own transport or DOM scanning             |
-| `@veya/vite-plugin` | dev injection, JSX annotation                                  | import `vite` (it is inlined by Vite+)    |
-| `@veya/cdp`         | CDP client: input, screenshots, accessibility, computed styles | import Electron                           |
-| `@veya/hub`         | sessions, evidence, commands, visual comparison, HTTP          | import Electron or MCP tools              |
-| `@veya/signals`     | deterministic rules                                            | perform IO                                |
-| `@veya/context`     | context compilation, budget, diffs                             | perform IO                                |
-| `@veya/mcp`         | tool definitions and transports                                | own session state                         |
-| `@veya/cli`         | terminal client over the hub HTTP API and discovery file       | own transport, hub state or app lifecycle |
-| `apps/desktop`      | Electron assembly                                              | contain product rules                     |
+| Package             | Owns                                                             | Must not                                  |
+| ------------------- | ---------------------------------------------------------------- | ----------------------------------------- |
+| `@veya/protocol`    | schemas, types, constants                                        | import any other `@veya/*`                |
+| `@veya/runtime`     | page sensors, state, transport                                   | import React or Electron                  |
+| `@veya/react`       | React bindings                                                   | own transport or DOM scanning             |
+| `@veya/vite-plugin` | dev injection, JSX annotation                                    | import `vite` (it is inlined by Vite+)    |
+| `@veya/cdp`         | CDP client: input, screenshots, accessibility, computed styles   | import Electron                           |
+| `@veya/hub`         | sessions, evidence, commands, scenarios, visual comparison, HTTP | import Electron or MCP tools              |
+| `@veya/signals`     | deterministic rules                                              | perform IO                                |
+| `@veya/context`     | context compilation, budget, diffs                               | perform IO                                |
+| `@veya/mcp`         | tool definitions and transports                                  | own session state                         |
+| `@veya/cli`         | terminal client over the hub HTTP API and discovery file         | own transport, hub state or app lifecycle |
+| `apps/desktop`      | Electron assembly                                                | contain product rules                     |
 
 Only `apps/desktop` imports `electron`.
 

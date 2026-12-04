@@ -3,8 +3,11 @@ import { z } from "zod";
 import {
   CONTEXT_BUDGET,
   PERFORM_LIMITS,
+  SCENARIO_LIMITS,
   VISUAL_LIMITS,
   performStepsSchema,
+  scenarioSchema,
+  scenarioStepsSchema,
   visualRequestSchema,
 } from "@veya/protocol";
 import { type VeyaOperations } from "./ops.ts";
@@ -267,6 +270,29 @@ export function defineVeyaTools(server: McpServer, ops: VeyaOperations) {
           ...(timeoutMs ? { timeoutMs } : {}),
         }),
       ),
+  );
+
+  server.registerTool(
+    "veya_scenario",
+    {
+      title: "Run a verified scenario",
+      description:
+        "Run a named scenario of navigate, resize, click-and-expect and screenshot steps. Every click must be verified by an expect step before the next click or capture. The hub compiles the document to the protocol commands navigate, resize, screenshot and perform, stops at the first failure and returns per-step outcomes with scenario indexes, trace ids and screenshot artifact ids. A navigate step waits for the page to report it. The report is not stored; read the trace or artifact for evidence.",
+      inputSchema: {
+        sessionId: sessionArg,
+        name: scenarioSchema.shape.name.describe("Scenario name"),
+        description: scenarioSchema.shape.description.describe(
+          "What the scenario verifies",
+        ),
+        timeoutMs: scenarioSchema.shape.timeoutMs.describe(
+          `Per-expect and navigation budget; defaults to ${SCENARIO_LIMITS.defaultTimeoutMs} ms`,
+        ),
+        steps: scenarioStepsSchema.describe(
+          `Ordered steps: navigate, resize, click + expect groups, screenshot; at most ${SCENARIO_LIMITS.maxSteps} steps and ${SCENARIO_LIMITS.maxScreenshots} screenshots`,
+        ),
+      },
+    },
+    async (input) => jsonCompact(await ops.scenario(input)),
   );
 
   server.registerTool(

@@ -130,6 +130,19 @@ ELECTRON_MIRROR=https://registry.npmmirror.com/-/binary/electron/ pnpm install
 
 点击成功不等于行为成功。如果期望状态写错了，先修那一步，再判断产品是否有问题。
 
+## scenario 没有验证通过
+
+报告包含 `ok`、已执行的步骤和第一个 `error`。读 `error.code`、`error.stepIndex` 和 `missing`：
+
+- `expectation_timeout` —— `stepIndex` 指向的步骤在 `timeoutMs` 内没有看到预期事件或状态。`stepIndex` 是场景下标，不是编译后 `perform` 内部的下标；后续步骤没有执行。
+- `action_unavailable` —— 点击目标没找到，或者点击失败。检查 `data-veya-id` 或 selector。
+- `unsupported_without_runtime` —— 在黑盒页面上做 state 期望。改用 `events` 期望，或把场景跑在接入了运行时的构建上。
+- `navigate_timeout` —— 页面已加载，但一直没有上报导航。确认 URL 可访问后重试；recorder 会上报加载。
+- `host_unavailable` —— `navigate`、`resize` 或 `screenshot` 需要窗口；独立 hub 没有窗口。
+- `command_failed` —— 命令抛出异常，例如 DevTools 打开时截图失败。
+
+文档校验失败时 hub 返回 400、CLI 退出 3，并且不会执行。合法文档没有验证通过时退出 1，并打印失败步骤。
+
 ## 信号全部 pass
 
 pass 可能只是规则没有证据可看。

@@ -29,8 +29,12 @@ features:
     details: Compare the live page with a reference build at the same viewport — design tokens, computed CSS, geometry and optional text, with source locations and screenshots. Numeric, not a pixel score.
     link: /guide/mcp
     linkText: Compare a page
+  - title: Verified scenarios
+    details: Save a flow as a JSON scenario — navigate, resize, click-and-expect and screenshots. It compiles to the protocol's commands, stops at the first failed verification and returns per-step trace ids and screenshots.
+    link: /guide/scenarios
+    linkText: Run a scenario
   - title: Agent-native MCP
-    details: Eleven tools over Streamable HTTP at 127.0.0.1:7317/mcp. Any MCP client can read a budgeted brief, inspect, trace, evaluate, compare and act on the running app.
+    details: Fourteen tools over Streamable HTTP at 127.0.0.1:7317/mcp. Any MCP client can read a budgeted brief, inspect, trace, evaluate, compare, run a scenario and act on the running app.
     link: /guide/mcp
     linkText: Connect an agent
 ---

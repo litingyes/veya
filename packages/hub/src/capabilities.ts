@@ -4,6 +4,7 @@ import {
   OUTLINE_LIMITS,
   PERFORM_LIMITS,
   PROTOCOL_VERSION,
+  SCENARIO_LIMITS,
   SIGNAL_RULES,
   VISUAL_LIMITS,
 } from "@veya/protocol";
@@ -33,6 +34,7 @@ export function buildCapabilities(input: {
       outlineElements: OUTLINE_LIMITS.defaultElements,
       performSteps: PERFORM_LIMITS.maxSteps,
       visualTargets: VISUAL_LIMITS.maxTargets,
+      scenarioSteps: SCENARIO_LIMITS.maxSteps,
     },
   };
 

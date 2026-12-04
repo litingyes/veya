@@ -51,7 +51,7 @@ When that happens, page evidence from the runtime keeps flowing, but CDP-backed 
 
 ## Where to act instead
 
-- Use [MCP tools](/guide/mcp) to inspect, trace, evaluate, compare with a reference page, screenshot, perform and navigate. Without a `sessionId`, they act on the newest agent session, so navigation does not touch the human window.
+- Use [MCP tools](/guide/mcp) to inspect, trace, evaluate, compare with a reference page, screenshot, perform, run a scenario and navigate. Without a `sessionId`, they act on the newest agent session, so navigation does not touch the human window.
 - Use the HTTP command endpoint when a client cannot speak MCP:
 
 ```bash

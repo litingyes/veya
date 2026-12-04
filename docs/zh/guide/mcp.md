@@ -1,6 +1,6 @@
 ---
 title: 面向 Agent 的 MCP
-description: 把 MCP 客户端连接到运行中的应用，并使用十三个 Veya 工具。
+description: 把 MCP 客户端连接到运行中的应用，并使用十四个 Veya 工具。
 ---
 
 # 面向 Agent 的 MCP
@@ -51,6 +51,7 @@ http://127.0.0.1:7317/mcp
 | `veya_visual`       | `sessionId?`、`reference`、`targets`、`viewport?`、`waitFor?`、`timeoutMs?`、`tolerancePx?` | 参考比较：token 与 computed style 差异、几何、可选文本、源码位置和截图产物。                                      |
 | `veya_screenshot`   | `sessionId?`、`fullPage?`                                                                   | 拥有该 session 的窗口 PNG 的 `{ artifactId, url }`。                                                              |
 | `veya_perform`      | `sessionId?`、`steps`、`timeoutMs?`                                                         | action result：`ok`、`action`、`traceId`、逐步结果、观察到的事件、状态变化，以及点名失败步骤的错误。              |
+| `veya_scenario`     | `sessionId?`、`name`、`description?`、`timeoutMs?`、`steps`                                 | scenario 报告：`ok`、带场景下标的已执行步骤、trace id、截图产物，以及第一个错误。                                 |
 | `veya_navigate`     | `sessionId?`、`url`                                                                         | action result。拥有该 session 的窗口加载 URL；默认是 Agent 窗口。                                                 |
 
 ### `veya_capabilities` 与 `veya_survey`
@@ -284,6 +285,33 @@ snapshot 是页面对自己的描述，不是 DOM dump。`source: null` 是事�
 
 `target` 可以是 `project.create` 这样的语义 id，也可以是 `[data-veya-id="project.create"]` 这样的 CSS 选择器。运行时先在拥有该 session 的窗口里点语义元素；Electron host 再回退到 CDP 点击。回退点击之后的期望只看该次点击之后记录的事件。
 
+### `veya_scenario`
+
+`veya_scenario` 运行保存下来的、经过验证的流程。它把文档编译成协议命令——一次 click 及其 expect 变成一个 `perform`；`navigate`、`resize` 和 `screenshot` 一一对应——然后按序执行。校验规则和 CLI 一致：每个 click 都必须在下一个 click 或 capture 之前有 `expect`。
+
+```json
+{
+  "tool": "veya_scenario",
+  "arguments": {
+    "name": "Create a project",
+    "timeoutMs": 5000,
+    "steps": [
+      { "kind": "navigate", "url": "http://127.0.0.1:5173/" },
+      { "kind": "click", "target": "project.create" },
+      {
+        "kind": "expect",
+        "expect": { "state": { "dashboard.dialogOpen": true } }
+      },
+      { "kind": "screenshot", "label": "dialog-open" }
+    ]
+  }
+}
+```
+
+报告包含 `ok`、名称与 session、`startedAt`/`finishedAt`、已执行的 `steps` 和第一个 `error`。每个步骤带场景 `index`、`traceId` 或 `artifactId`、`missing` 检查和错误。执行在第一次失败时停止，所以 `steps` 可能比文档短。`error.stepIndex` 是场景下标，不是编译后 `perform` 内部的下标。
+
+`navigate` 会等页面上报加载结果再执行下一步；页面加载了却一直没有上报时，以 `navigate_timeout` 结束。完整的步骤与错误参考见[场景](/zh/guide/scenarios)。
+
 ### `veya_navigate`
 
 ```json
@@ -295,7 +323,7 @@ snapshot 是页面对自己的描述，不是 DOM dump。`source: null` 是事�
 }
 ```
 
-这会让拥有该 session 的窗口加载 URL，并创建一个新 session。不传 `sessionId` 时是 Agent 窗口；人类窗口保持原页面。
+这会让拥有该 session 的窗口加载 URL，session 会跨重载保留。不传 `sessionId` 时是 Agent 窗口；人类窗口保持原页面。
 
 ## HTTP 表面
 
@@ -310,6 +338,7 @@ MCP 端点是 Agent 接口。同一个 hub 也通过 HTTP 暴露证据，供不�
 | `/v1/sessions/:id/traces/:traceId` | GET       | 一条 trace，按 sequence 排序。                                          |
 | `/v1/sessions/:id/signals`         | GET、POST | 评估信号；POST 接受 `{ "viewport": { "width": 390, "height": 844 } }`。 |
 | `/v1/sessions/:id/commands`        | POST      | 执行 command：`{ "command": { ... } }`。                                |
+| `/v1/sessions/:id/scenario`        | POST      | 运行 scenario 文档并返回报告。                                          |
 | `/v1/sessions/:id/stream`          | GET       | 该 session 的 server-sent 更新。                                        |
 | `/v1/artifacts/:id`                | GET       | PNG 产物，例如截图。                                                    |
 | `/mcp`                             | POST      | MCP Streamable HTTP。                                                   |
@@ -319,13 +348,16 @@ Command 和协议里的形状一致：`navigate`、`click`、`resize`、`screens
 
 ## 错误
 
-| 错误码                | 含义                                                                                |
-| --------------------- | ----------------------------------------------------------------------------------- |
-| `expectation_timeout` | 某个 expect 步骤在 `timeoutMs` 内未满足；`stepIndex` 和 `missing` 指出位置。        |
-| `action_unavailable`  | `stepIndex` 指向的点击目标找不到或无法点击。                                        |
-| `steps_required`      | perform command 没有带步骤列表。                                                    |
-| `target_required`     | click command 需要 target。                                                         |
-| `host_unavailable`    | 操作需要一个拥有该 session 的窗口（例如 navigate 或 screenshot），但当前 hub 没有。 |
+| 错误码                        | 含义                                                                                |
+| ----------------------------- | ----------------------------------------------------------------------------------- |
+| `expectation_timeout`         | 某个 expect 步骤在 `timeoutMs` 内未满足；`stepIndex` 和 `missing` 指出位置。        |
+| `action_unavailable`          | `stepIndex` 指向的点击目标找不到或无法点击。                                        |
+| `unsupported_without_runtime` | state 断言需要运行时；黑盒页面无法上报状态。                                        |
+| `navigate_timeout`            | scenario 的导航已加载，但页面没有在 `timeoutMs` 内上报。                            |
+| `command_failed`              | scenario 命令抛出异常，例如截图捕获失败。                                           |
+| `steps_required`              | perform command 没有带步骤列表。                                                    |
+| `target_required`             | click command 需要 target。                                                         |
+| `host_unavailable`            | 操作需要一个拥有该 session 的窗口（例如 navigate 或 screenshot），但当前 hub 没有。 |
 
 需要 session 但一个都没有时，工具会返回普通错误：`No Veya session is connected. Open the app window first.`
 
@@ -335,6 +367,7 @@ Command 和协议里的形状一致：`navigate`、`click`、`resize`、`screens
 - 端点在本机且无鉴权。不要暴露它。
 - 截图和 viewport 探测需要 Electron host。独立 hub 仍然可以提供 session、事件、snapshot 和信号。
 - 默认 session 是最新的 Agent session，否则是最新的 session；要操作人类窗口时传 `sessionId`。
+- 一个 scenario 最多 24 步、12 张截图；一个 click 组合最多 12 步。
 
 ## 下一步
 

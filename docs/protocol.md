@@ -175,6 +175,27 @@ artefacts, and an error with a stable `code` and the failing `stepIndex`. `perfo
 `ok: true` only when every expectation held; a click that lands is not a product behaviour
 that works. `timeoutMs` is the wait budget for each expect step, not the whole list.
 
+## Scenarios
+
+A scenario is a named document accepted by `POST /v1/sessions/:id/scenario`, not a new wire
+message. It holds `navigate`, `resize`, `click`, `expect` and `screenshot` steps. The hub
+compiles it to the commands above — a click and its expectations become one `perform`; the
+other steps map one-to-one — then runs the compiled list in order against one session.
+
+Every click needs at least one `expect` before the next click or the next `navigate`,
+`resize` or `screenshot`; an `expect` appears only inside such a group. A group holds at
+most 12 steps, the document at most 24 steps and 12 screenshots. `timeoutMs` is 1–60
+seconds (default 10) and is the wait budget for each expect and for the navigation
+readiness wait. After a `navigate` the runner waits for a new `session.hello`, a
+`navigation.committed` event or a fresh snapshot before the next step; if none arrives it
+reports `navigate_timeout`.
+
+The report has `ok`, the name and session, `startedAt`/`finishedAt`, the executed steps
+(`index`, `kind`, `ok`, `traceId`, `artifactId`, `label`, `missing`, `error`) and the first
+`error` with the scenario `stepIndex`. Execution stops at the first failure, so later
+steps are absent. The report is not an event, adds no event type and is not stored on the
+session; `traceId` and `artifactId` are the evidence handles.
+
 ## Visual comparison
 
 The desktop app keeps one hidden reference window. `POST /v1/sessions/:id/visual` loads a

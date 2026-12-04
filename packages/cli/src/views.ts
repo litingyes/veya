@@ -1,6 +1,10 @@
 import { type CapabilityManifest } from "@veya/protocol/capabilities";
 import { type SurveyDocument } from "@veya/protocol/survey";
-import { type ContextDocument, type Signal } from "@veya/protocol";
+import {
+  type ContextDocument,
+  type ScenarioReport,
+  type Signal,
+} from "@veya/protocol";
 import { type Discovery } from "./discovery.ts";
 
 export function briefLines(context: ContextDocument) {
@@ -60,6 +64,41 @@ export function capabilityLines(
     `sessions ${capabilities.sessions}`,
     `channels cdp · runtime ${capabilities.channels.runtime}`,
     `signals  ${capabilities.signals.length} rules`,
-    `limits   context ${capabilities.limits.contextBytes.default}/${capabilities.limits.contextBytes.max} · outline ${capabilities.limits.outlineElements} · perform ${capabilities.limits.performSteps}`,
+    `limits   context ${capabilities.limits.contextBytes.default}/${capabilities.limits.contextBytes.max} · outline ${capabilities.limits.outlineElements} · perform ${capabilities.limits.performSteps} · scenarios ${capabilities.limits.scenarioSteps}`,
   ];
+}
+
+export function scenarioLines(report: ScenarioReport, hubUrl: string) {
+  const lines = [
+    `scenario ${report.name} · ${report.ok ? "ok" : "failed"} · ${report.steps.length} steps`,
+    `session  ${report.sessionId}`,
+  ];
+
+  const failed = report.steps.find(
+    (step) => step.index === report.error?.stepIndex,
+  );
+
+  if (report.error) {
+    lines.push(
+      `failed   step ${report.error.stepIndex ?? "?"} (${failed?.kind ?? "?"}): ${report.error.message}`,
+    );
+  }
+
+  if (report.error?.missing?.length) {
+    lines.push(`missing  ${report.error.missing.join(", ")}`);
+  }
+
+  for (const step of report.steps) {
+    if (!step.artifactId) {
+      continue;
+    }
+
+    const label = step.label ? ` ${step.label}` : "";
+
+    lines.push(
+      `shot     ${step.artifactId}${label} ${hubUrl}/v1/artifacts/${step.artifactId}`,
+    );
+  }
+
+  return lines;
 }

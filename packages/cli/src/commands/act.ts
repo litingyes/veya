@@ -3,6 +3,7 @@ import path from "node:path";
 import { CliError, type VeyaClient } from "../client.ts";
 import { type Discovery } from "../discovery.ts";
 import { printJson, printLines } from "../format.ts";
+import { scenarioCommand } from "./scenario.ts";
 
 function text(flags: Map<string, string | true>, name: string) {
   const value = flags.get(name);
@@ -19,6 +20,16 @@ export async function actCommand(input: {
   json: boolean;
 }) {
   const { command, client, discovery, id, flags, json } = input;
+
+  if (command === "scenario") {
+    return scenarioCommand({
+      client,
+      id,
+      flags,
+      json,
+      hubUrl: discovery.hubUrl,
+    });
+  }
 
   if (command === "screenshot") {
     const result = await client.command(id, { kind: "screenshot" });

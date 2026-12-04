@@ -37,6 +37,8 @@ jobs:
           path: ~/Library/Caches/electron
           key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
+      - name: Fetch the Electron binary before the suite spawns three of them
+        run: node apps/desktop/node_modules/electron/install.js
       - run: pnpm test:e2e
       - name: Show the e2e logs when the suite fails
         if: failure()

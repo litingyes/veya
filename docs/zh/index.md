@@ -4,7 +4,7 @@ title: Agent 开发环境
 hero:
   name: Veya
   text: 能向 Agent 解释自己的软件。
-  tagline: 你的 Agent 写完了界面。这里让它知道界面到底做了什么。v0.1 预发布。
+  tagline: 你的 Agent 写完了界面。这里让它知道界面到底做了什么。预发布。
   actions:
     - theme: brand
       text: 快速开始

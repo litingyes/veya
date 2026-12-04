@@ -33,7 +33,10 @@ const englishSidebar = [
   },
   {
     text: "Reference",
-    items: [{ text: "Runtime protocol 0.1", link: "/protocol" }],
+    items: [
+      { text: "Runtime protocol 0.1", link: "/protocol" },
+      { text: "Changelog", link: "/changelog" },
+    ],
   },
 ];
 
@@ -66,7 +69,10 @@ const chineseSidebar = [
   },
   {
     text: "参考",
-    items: [{ text: "运行时协议 0.1", link: "/zh/protocol" }],
+    items: [
+      { text: "运行时协议 0.1", link: "/zh/protocol" },
+      { text: "更新日志", link: "/zh/changelog" },
+    ],
   },
 ];
 
@@ -155,6 +161,11 @@ export default defineConfig({
             link: "/protocol",
             activeMatch: "/protocol",
           },
+          {
+            text: "Changelog",
+            link: "/changelog",
+            activeMatch: "/changelog",
+          },
         ],
         sidebar: englishSidebar,
         editLink: {
@@ -163,7 +174,7 @@ export default defineConfig({
         },
         footer: {
           message: "Released under the Apache-2.0 License.",
-          copyright: "v0.1 pre-release · Veya contributors",
+          copyright: "Veya contributors",
         },
         docFooter: {
           prev: "Previous",
@@ -222,6 +233,11 @@ export default defineConfig({
             link: "/zh/protocol",
             activeMatch: "/zh/protocol",
           },
+          {
+            text: "更新日志",
+            link: "/zh/changelog",
+            activeMatch: "/zh/changelog",
+          },
         ],
         sidebar: chineseSidebar,
         editLink: {
@@ -230,7 +246,7 @@ export default defineConfig({
         },
         footer: {
           message: "基于 Apache-2.0 许可证发布。",
-          copyright: "v0.1 预发布 · Veya 贡献者",
+          copyright: "Veya 贡献者",
         },
         docFooter: {
           prev: "上一页",

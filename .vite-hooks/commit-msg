@@ -1,0 +1,17 @@
+#!/bin/sh
+
+git_dir=$(git rev-parse --git-dir)
+
+if [ -f "$git_dir/MERGE_HEAD" ]; then
+  exit 0
+fi
+
+if [ -d "$git_dir/rebase-merge" ]; then
+  exit 0
+fi
+
+if [ -d "$git_dir/rebase-apply" ]; then
+  exit 0
+fi
+
+exec ./node_modules/.bin/vpx apps/desktop/build/check-changelog.ts "$1"

@@ -4,7 +4,7 @@ title: Agent development environment
 hero:
   name: Veya
   text: Software that can explain itself to agents.
-  tagline: Your agent wrote the screen. This is how it finds out what the screen does. v0.1 pre-release.
+  tagline: Your agent wrote the screen. This is how it finds out what the screen does. Pre-release.
   actions:
     - theme: brand
       text: Get started

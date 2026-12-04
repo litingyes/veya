@@ -1,0 +1,66 @@
+{
+  "unreleased": [],
+  "releases": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-04",
+      "entries": [
+        {
+          "kind": "added",
+          "en": "A macOS app for Apple Silicon that hosts the hub, the MCP endpoint, a human window, an agent window and a hidden reference window, with a console for evidence.",
+          "zh": "面向 Apple Silicon 的 macOS 应用，内置 hub、MCP 端点、人类窗口、Agent 窗口和隐藏的参考窗口，并提供查看证据的控制台。"
+        },
+        {
+          "kind": "added",
+          "en": "Runtime protocol 0.1: in-app sensors for structure, state, network, errors, interactions, traces and screenshots.",
+          "zh": "运行时协议 0.1：页面内传感器覆盖结构、状态、网络、错误、交互、trace 和截图。"
+        },
+        {
+          "kind": "added",
+          "en": "@veya/react provides boundaries and a state bridge; @veya/vite-plugin injects the runtime and annotates JSX source locations.",
+          "zh": "@veya/react 提供边界与状态桥；@veya/vite-plugin 负责注入运行时并标注 JSX 源码位置。"
+        },
+        {
+          "kind": "added",
+          "en": "Any page is a black-box session through CDP, with outline, capabilities, network, console and actions; the runtime upgrades the same session in place.",
+          "zh": "任何页面都是通过 CDP 建立的黑盒 session，提供轮廓、能力、网络、console 和操作；运行时接入后用同一个 session 原地升级。"
+        },
+        {
+          "kind": "added",
+          "en": "The hub: sessions, an evidence store, SSE, ordered click-and-expect commands, and visual comparison against a reference page.",
+          "zh": "Hub：session、证据存储、SSE、有序的 click-and-expect 命令，以及与参考页面的视觉比较。"
+        },
+        {
+          "kind": "added",
+          "en": "Deterministic signals R001–R009, each with evidence attached.",
+          "zh": "确定性信号 R001–R009，每条都附带证据。"
+        },
+        {
+          "kind": "added",
+          "en": "A budgeted context brief with incremental diffs and explicit omissions.",
+          "zh": "带预算的上下文简报，支持增量 diff 和显式省略。"
+        },
+        {
+          "kind": "added",
+          "en": "Thirteen MCP tools over Streamable HTTP at 127.0.0.1:7317/mcp.",
+          "zh": "在 127.0.0.1:7317/mcp 上通过 Streamable HTTP 提供十三个 MCP 工具。"
+        },
+        {
+          "kind": "added",
+          "en": "The veya CLI over the hub HTTP API, with runtime discovery and a first-launch installer.",
+          "zh": "veya CLI 通过 hub HTTP API 工作，支持运行时发现和首次启动安装。"
+        },
+        {
+          "kind": "added",
+          "en": "macOS packaging: an ad-hoc signed zip and dmg, a self-contained CLI, SHA256SUMS.txt, and a boot-and-CLI check before the draft release.",
+          "zh": "macOS 打包：ad-hoc 签名的 zip 和 dmg、自包含 CLI、SHA256SUMS.txt，并在创建 draft release 前做启动与 CLI 校验。"
+        },
+        {
+          "kind": "added",
+          "en": "A bilingual documentation site in English and Simplified Chinese.",
+          "zh": "英文与简体中文的双语文档站。"
+        }
+      ]
+    }
+  ]
+}

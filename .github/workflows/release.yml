@@ -38,6 +38,13 @@ jobs:
           key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:e2e
+      - name: Show the e2e logs when the suite fails
+        if: failure()
+        run: |
+          for file in .veya/e2e/*.log; do
+            echo "=== $file"
+            tail -n 80 "$file"
+          done
       - run: pnpm exec vpx apps/desktop/build/package-macos.ts
       - run: pnpm exec vpx apps/desktop/build/verify-macos.ts
       - run: pnpm exec vpx apps/desktop/build/release-notes.ts

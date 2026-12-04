@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { openSync, unwatchFile, watchFile } from "node:fs";
+import { closeSync, openSync, unwatchFile, watchFile } from "node:fs";
 import { appendFile, mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 
@@ -26,8 +26,36 @@ async function resetLog(name: string) {
   return file;
 }
 
-function waitForLine(file: string, marker: string) {
-  return new Promise<string>((resolve) => {
+async function tail(file: string, lines = 40) {
+  try {
+    const content = await readFile(file, "utf8");
+
+    return content.trim().split("\n").slice(-lines).join("\n");
+  } catch {
+    return "(no output)";
+  }
+}
+
+function waitForLine(file: string, marker: string, child?: ChildProcess) {
+  return new Promise<string>((resolve, reject) => {
+    const onExit = (code: number | null, signal: NodeJS.Signals | null) => {
+      unwatchFile(file);
+
+      void (async () => {
+        const output = await tail(file);
+
+        reject(
+          new Error(
+            `exited (code ${code}, signal ${signal}) before writing "${marker}". Output:\n${output}`,
+          ),
+        );
+      })();
+    };
+
+    if (child) {
+      child.once("exit", onExit);
+    }
+
     watchFile(file, { interval: 50 }, () => {
       void (async () => {
         try {
@@ -38,6 +66,8 @@ function waitForLine(file: string, marker: string) {
             .find((entry) => entry.includes(marker));
 
           if (line) {
+            child?.off("exit", onExit);
+
             unwatchFile(file);
 
             resolve(line);
@@ -61,7 +91,9 @@ export async function startDemo(port = 5173) {
     { cwd: workspaceRoot(), stdio: ["ignore", fd, fd] },
   );
 
-  const ready = waitForLine(file, "Local:");
+  const ready = waitForLine(file, "Local:", child);
+
+  child.once("exit", () => closeSync(fd));
 
   return { process: child, ready, file };
 }
@@ -84,6 +116,10 @@ export async function startApp(
 
   delete env.ELECTRON_RUN_AS_NODE;
 
+  const appFile = await resetLog(`app-${hubPort}`);
+
+  const fd = openSync(appFile, "a");
+
   await mkdir(path.dirname(readyFile), { recursive: true });
 
   await rm(readyFile, { force: true });
@@ -105,13 +141,16 @@ export async function startApp(
         VEYA_READY_FILE: readyFile,
         VEYA_RUNTIME_FILE: runtimeFile,
       },
-      stdio: ["ignore", "ignore", "pipe"],
+      stdio: ["ignore", fd, fd],
     },
   );
 
+  child.once("exit", () => closeSync(fd));
+
   return {
     process: child,
-    ready: waitForLine(readyFile, "veya:ready").then((line) => {
+    file: appFile,
+    ready: waitForLine(readyFile, "veya:ready", child).then((line) => {
       const payload: Ready = JSON.parse(line.slice("veya:ready ".length));
 
       return payload;

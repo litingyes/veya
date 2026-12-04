@@ -15,24 +15,16 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-        env:
-          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
-      - run: pnpm check
+    uses: ./.github/workflows/check.yml
+    with:
+      tag: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
 
   macos:
     needs: check
     runs-on: macos-latest
     timeout-minutes: 45
+    env:
+      VEYA_RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -47,9 +39,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:e2e
       - run: pnpm exec vpx apps/desktop/build/package-macos.ts
-        env:
-          VEYA_RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
       - run: pnpm exec vpx apps/desktop/build/verify-macos.ts
+      - run: pnpm exec vpx apps/desktop/build/release-notes.ts
       - uses: actions/upload-artifact@v4
         with:
           name: veya-macos
@@ -59,6 +50,7 @@ jobs:
             release/*.zip
             release/*.dmg
             release/SHA256SUMS.txt
+            release/RELEASE_NOTES.md
 
   publish:
     needs: macos
@@ -75,7 +67,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           draft: true
-          generate_release_notes: true
+          name: Veya ${{ github.ref_name }}
+          body_path: release/RELEASE_NOTES.md
           files: |
             release/*.zip
             release/*.dmg

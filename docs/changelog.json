@@ -1,14 +1,8 @@
 {
-  "unreleased": [
-    {
-      "kind": "added",
-      "en": "A scenario DSL: a named JSON document of navigate, resize, click-and-expect and screenshot steps compiles to the existing protocol commands. veya_scenario and veya scenario --file run it, stop at the first failed verification and return per-step outcomes, trace ids and screenshots.",
-      "zh": "Scenario DSL：由 navigate、resize、click/expect 和 screenshot 步骤组成的命名 JSON 文档，编译成既有协议命令。veya_scenario 与 veya scenario --file 运行它，在第一次验证失败时停止，并返回逐步结果、trace id 和截图。"
-    }
-  ],
+  "unreleased": [],
   "releases": [
     {
-      "version": "0.1.0",
+      "version": "0.0.1",
       "date": "2026-12-04",
       "entries": [
         {
@@ -65,6 +59,11 @@
           "kind": "added",
           "en": "A bilingual documentation site in English and Simplified Chinese.",
           "zh": "英文与简体中文的双语文档站。"
+        },
+        {
+          "kind": "added",
+          "en": "A scenario DSL: a named JSON document of navigate, resize, click-and-expect and screenshot steps compiles to the existing protocol commands. veya_scenario and veya scenario --file run it, stop at the first failed verification and return per-step outcomes, trace ids and screenshots.",
+          "zh": "Scenario DSL：由 navigate、resize、click/expect 和 screenshot 步骤组成的命名 JSON 文档，编译成既有协议命令。veya_scenario 与 veya scenario --file 运行它，在第一次验证失败时停止，并返回逐步结果、trace id 和截图。"
         }
       ]
     }
